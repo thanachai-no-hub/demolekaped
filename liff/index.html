@@ -17,6 +17,39 @@
 .profile .lnb{flex:none;font-size:10px;font-weight:700;letter-spacing:.04em;line-height:1;padding:3px 6px;border-radius:6px;background:var(--ok-bg);color:var(--green-ink)}
 .profile .lnn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .profile .go{flex:none;font-size:22px;line-height:1;color:var(--muted)}
+
+/* Dashboard (ผัง FUNCTION 3 ธ.ค.) */
+.dash{margin:4px 0 6px}
+.dtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--surface2);border-radius:16px;padding:5px}
+.dtabs button{min-height:52px;border:0;border-radius:12px;background:transparent;color:var(--muted);font-weight:700;font-size:14px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.dtabs button small{font-size:11px;font-weight:600;opacity:.8}
+.dtabs button[aria-selected=true]{background:var(--surface);color:var(--fg);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.dtabs .c{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--fg);color:var(--bg);font-size:11px;margin-left:4px}
+.dsub{display:flex;gap:6px;overflow-x:auto;margin:10px 0 2px;scrollbar-width:none}
+.dsub button{flex:none;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:600}
+.dsub button[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.dl{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.dr{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.dr.pend{border-color:var(--warn);background:var(--warn-bg)}
+.dr .t{font-weight:700;overflow-wrap:anywhere}
+.dr .mt{font-size:12px;color:var(--muted);margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 10px}
+.dr .bd{font-size:13px;margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface2);border-radius:10px;padding:8px 10px;max-height:9.5em;overflow:hidden}
+.dr .ac{display:flex;gap:8px;margin-top:10px}
+.dr .ac button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:14px}
+.dr .ac button.ok{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.dr .tg{font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--surface2);color:var(--muted)}
+.dr .tg.co{background:var(--info-bg);color:var(--info)} .dr .tg.w{background:var(--warn-bg);color:var(--warn)} .dr .tg.k{background:var(--black);color:var(--on-black)}
+.dempty{text-align:center;color:var(--muted);font-size:14px;padding:22px 8px;background:var(--surface);border:1px dashed var(--line);border-radius:14px}
+.addbtn{width:100%;margin-top:10px}
+.basket{width:100%;display:flex;align-items:center;gap:10px;margin:0 0 10px;min-height:52px;padding:10px 14px;border-radius:14px;border:1px solid var(--warn);background:var(--warn-bg);color:var(--warn);font-weight:700;font-size:15px;text-align:left}
+.basket b{flex:1}
+.dr .ac{flex-wrap:wrap} .dr .ac button{min-width:calc(50% - 4px)}
+.ftabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
+.ftabs button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:14px;line-height:1.2}
+.ftabs button small{display:block;font-size:11px;font-weight:600;color:var(--muted)}
+.ftabs button[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)} .ftabs button[aria-pressed=true] small{color:var(--bg);opacity:.75}
+.req{color:var(--bad)}
+.inp2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sec{font-size:15px;font-weight:700;margin:18px 2px 10px}
 .hint{color:var(--muted);font-size:13px;margin:-4px 2px 10px}
 .say{display:flex;gap:8px;margin-bottom:6px}
@@ -67,6 +100,13 @@
   <section id="app" hidden>
     <a class="card profile" id="profile"></a>
     <div id="alerts"></div>
+    <section class="dash" id="dash" hidden aria-label="งานของฉัน">
+      <button class="basket" id="basketBar" type="button" hidden></button>
+      <div class="dtabs" role="tablist" id="dtabs"></div>
+      <div id="dsub" class="dsub" hidden></div>
+      <div class="dl" id="dl" aria-live="polite"></div>
+      <button class="btn primary addbtn" id="addBtn" type="button">＋ เพิ่ม</button>
+    </section>
     <h2 class="sec">เปิดหน้า</h2>
     <nav class="tiles" id="tiles" aria-label="เปิดหน้า"></nav>
     <div id="devSec" hidden><div class="dvlist" id="dvlist" hidden></div></div>
@@ -98,9 +138,25 @@
     <button class="btn primary">ไปที่แชทแล้วกดส่ง</button>
   </form>
 </div>
+<div class="sheet" id="addSheet" role="dialog" aria-modal="true" aria-labelledby="addT" hidden>
+  <div class="grab"></div>
+  <h3><span id="addT">เพิ่ม</span><button class="close" data-close aria-label="ปิด">×</button></h3>
+  <div class="ftabs" id="ftabs" role="group" aria-label="ประเภท"></div>
+  <form id="addForm" autocomplete="off"><div id="addFields"></div><div id="addMsg"></div><button class="btn primary" id="addGo">บันทึก</button></form>
+</div>
+<div class="sheet" id="whenSheet" role="dialog" aria-modal="true" aria-labelledby="whenT" hidden>
+  <div class="grab"></div>
+  <h3><span id="whenT">เลื่อนไปเมื่อไหร่</span><button class="close" data-close aria-label="ปิด">×</button></h3>
+  <p class="hint" id="whenSub"></p>
+  <div class="chiprow" id="whenChips"></div>
+  <div class="field" id="wWhoBox" hidden style="margin-top:12px"><label for="wWho">ใครช่วยติดตาม <span class="req">*</span></label><select class="inp" id="wWho"></select></div>
+  <div class="inp2" style="margin-top:12px"><input class="inp" type="date" id="wDate" aria-label="วันที่"><input class="inp" type="time" id="wTime" aria-label="เวลา"></div>
+  <div id="whenMsg" style="margin-top:10px"></div>
+  <button class="btn primary" id="whenGo" style="margin-top:10px">ตกลง</button>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
-const { $, esc, link, boot, fail, avatar, api, openSheet, bkkNow } = Duck;
+const { $, $$, esc, link, boot, fail, avatar, api, openSheet, closeSheets, bkkNow, todayStr, addDays, pad, busy, toast } = Duck;
 const PAGES = [
   { href: "overview/", ic: "📊", bg: "#4e6a86", t: "ภาพรวมบริษัท",
     roles: ["ceo", "head"], show: (c) => c.overview === "all" || c.overview === "finance", badge: (c) => (c.po_awaiting || 0) + c.ext_waiting + c.black_awaiting + c.registrations },
@@ -148,6 +204,236 @@ const DOS = [
   { ic: "✉️", t: "ร่างข้อความ", roles: BOSS, f: () => [F_WHO, F_WHAT("เช่น ขอเลื่อนนัดเป็นพุธหน้า")], s: (v) => `ร่างข้อความถึงคุณ${v.who} ${v.what}` },
   { ic: "📈", t: "อัปเดตงาน", roles: ["head", "staff"], href: "mytasks/" },
 ];
+
+
+// ===== Dashboard (ผัง FUNCTION): B2 เตือน · B3 ติดตาม · B1 Memo =====
+// B2 = เตือน (เวลา) · B3 = ติดตาม (@คน: งานมอบหมาย มีโปรเจกต์/เฟส) · B1 = Memo (วันนี้ · ระยะยาว · บริษัท · ย้อนหลัง)
+const D = { more: false, tab: "b2", b1: "today", data: null, role: "staff", opts: null, people: null };
+let sheets = null;   // ฟอร์มอัปเดตงาน / ขอเลื่อน (ใช้ร่วมกับหน้างานของฉัน)
+const TABS = [["b2", "เตือน", "B2 · เวลา"], ["b3", "ติดตาม", "B3 · @คน"], ["b1", "Memo", "B1 · จดไว้"]];
+const B1T = [["basket", "🧺 รอใส่เวลา"], ["today", "วันนี้"], ["long", "ระยะยาว"], ["company", "ข้อมูลบริษัท"], ["past", "ย้อนหลัง"]];
+const isoTH = (d, t) => `${d}T${t}:00+07:00`;
+const whenTH = (iso) => { const d = new Date(new Date(iso).getTime() + 7 * 3600e3); return `${d.getUTCDate()}/${d.getUTCMonth() + 1} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
+async function loadDash(role) {
+  D.role = role || D.role;
+  $("#dash").hidden = false;
+  if (!D.data) $("#dl").innerHTML = '<div class="state" style="padding:18px"><div class="spin"></div>กำลังโหลด…</div>';
+  try {
+    const first = !D.data;
+    D.data = await api("app/dash"); D.opts = D.data.options;
+    if (D.b1 === "basket" && !D.data.b1.basket.length) D.b1 = "today";
+    if (first && D.data.b1.basket.length) D.b1 = "basket";
+    drawDash();
+  }
+  catch (e) { $("#dl").innerHTML = `<div class="errbox">${esc(e.message)}</div>`; }
+}
+function counts() {
+  const d = D.data;
+  return { b2: d.b2.length, b3: d.b3.length, b1: d.b1.basket.length + d.b1.today.length + d.b1.long.length + d.b1.company.length };
+}
+function drawDash() {
+  const n = counts(), nb = D.data.b1.basket.length;
+  // ตะกร้า: จดไว้แต่ยังไม่ใส่เวลา → แถบเตือนบนสุด แตะแล้วไปที่ Memo › รอใส่เวลา
+  $("#basketBar").hidden = !nb || (D.tab === "b1" && D.b1 === "basket");
+  $("#basketBar").innerHTML = `🧺 <b>มีบันทึกรอใส่เวลา ${nb} เรื่อง</b><span>เลือก ›</span>`;
+  $("#dtabs").innerHTML = TABS.map(([k, t, s]) => `<button role="tab" type="button" data-dt="${k}" aria-selected="${D.tab === k}">${t}${n[k] ? `<span class="c">${n[k]}</span>` : ""}<small>${s}</small></button>`).join("");
+  $("#dsub").hidden = D.tab !== "b1";
+  $("#dsub").innerHTML = B1T.map(([k, t]) => `<button type="button" data-b1="${k}" aria-pressed="${D.b1 === k}">${t} ${D.data.b1[k].length || ""}</button>`).join("");
+  $("#dl").innerHTML = D.tab === "b2" ? b2Html() : D.tab === "b3" ? b3Html() : b1Html();
+}
+// แสดง 5 แถวแรก ที่เหลือกด "ดูอีก" (หน้าหลักไม่ยาวเกิน)
+const cap = (xs, row) => (D.more ? xs : xs.slice(0, 5)).map(row).join("") + (!D.more && xs.length > 5 ? `<button class="btn" type="button" data-more>ดูอีก ${xs.length - 5} รายการ</button>` : "");
+const empty = (t) => `<div class="dempty">${t}</div>`;
+function b2Html() {
+  const xs = D.data.b2;
+  if (!xs.length) return empty("ยังไม่มีเตือน · กด ＋ เพิ่ม › เตือน");
+  return cap(xs, (r) => `<div class="dr${r.pending ? " pend" : ""}"><div class="t">${r.must ? "🚨 " : ""}${esc(r.title)}</div>
+    <div class="mt"><span>${r.pending ? "⏳ เตือนไปแล้ว ยังไม่ได้กด" : "⏰ " + esc(r.when)}</span>${r.who ? `<span>👤 ${r.who_role === "owner" ? "จาก " : ""}${esc(r.who)}</span>` : ""}${r.group ? `<span>👥 ${esc(r.group)}</span>` : ""}${r.project ? `<span class="tg">${esc(r.project)}</span>` : ""}</div>
+    ${r.mine ? `<div class="ac"><button class="ok" type="button" data-b2done="${r.id}">✓ แล้ว</button><button type="button" data-b2move="${r.id}">⏰ เลื่อน</button></div>` : ""}</div>`);
+}
+function projName(id) { const p = D.opts?.projects.find((x) => x.id === id); return p ? p.code + " · " + p.name : ""; }
+function b3Html() {
+  const xs = D.data.b3;
+  if (!xs.length) return empty(D.role === "staff" ? "ยังไม่มีงานที่ได้รับมอบหมาย" : "ยังไม่มีงานที่ติดตาม · กด ＋ เพิ่ม › ติดตาม");
+  return cap(xs, (t) => `<div class="dr"><div class="t">${t.special ? '<span class="tg k">การ์ดดำ</span> ' : ""}${esc(t.title)}</div>
+    <div class="mt"><span>👤 ${t.mine ? "ของฉัน" : esc(t.owner.name)}${!t.mine ? "" : t.by ? " · จาก " + esc(t.by.name) : ""}</span><span>⏰ ${esc(t.due_text)}</span><span>${t.progress}%</span>
+      ${t.project_id ? `<span class="tg">${esc(projName(t.project_id))}</span>` : ""}${t.phase ? `<span class="tg w">${esc(t.phase)}</span>` : ""}<span class="tg">${esc(t.status_th)}</span></div>
+    <div class="ac">${t.can.update ? `<button class="ok" type="button" data-b3done="${t.id}">✓ แล้ว / อัปเดต</button>` : ""}${t.can.ext_request ? `<button type="button" data-b3req="${t.id}">⏰ ขอเลื่อน</button>` : ""}
+      ${t.can.nudge ? `<button class="ok" type="button" data-b3nudge="${t.id}">👀 ตาม</button>` : ""}${t.can.extend ? `<button type="button" data-b3ext="${t.id}">⏰ เลื่อน</button>` : ""}</div></div>`);
+}
+function basketHtml() {
+  const xs = D.data.b1.basket;
+  return `<p class="hint" style="margin:0 2px">จดไว้แต่ยังไม่ใส่เวลา · เลือกว่าจะทำอะไรต่อ</p>` + (!xs.length ? empty("ตะกร้าว่าง ✓") : cap(xs, (r) => `<div class="dr pend"><div class="t">${esc(r.title)}</div>
+    ${r.body && r.body !== r.title ? `<div class="bd">${esc(r.body)}</div>` : ""}
+    <div class="mt"><span>จดเมื่อ ${esc(whenTH(r.created_at))}</span></div>
+    <div class="ac"><button class="ok" type="button" data-bkat="${r.id}">⏰ ใส่เวลา / เตือน</button>${D.role !== "staff" ? `<button type="button" data-bkassign="${r.id}">👤 สั่งงาน</button>` : ""}
+      <button type="button" data-bkfollow="${r.id}">👀 ตามงาน</button><button type="button" data-bkkeep="${r.id}">📝 เก็บเป็น Memo</button></div></div>`));
+}
+function b1Html() {
+  if (D.b1 === "basket") return basketHtml();
+  const xs = D.data.b1[D.b1];
+  const hint = { today: "Memo สั้นของวันนี้ · ข้ามวันแล้วไปอยู่ย้อนหลัง", long: "ข้อมูลส่วนตัวที่เก็บไว้ใช้นาน", company: "ข้อมูลบริษัท ทุกคนในบริษัทเห็นและคัดลอกได้", past: "Memo สั้นของวันก่อนๆ" }[D.b1];
+  return `<p class="hint" style="margin:0 2px">${hint}</p>` + (!xs.length ? empty("ยังไม่มี · กด ＋ เพิ่ม › Memo") : cap(xs, (r) => `<div class="dr"><div class="t">${r.company ? `<span class="tg co">${esc(r.company.name)}</span> ` : ""}${esc(r.title)}</div>
+    ${r.body && r.body !== r.title ? `<div class="bd">${esc(r.body)}</div>` : ""}
+    <div class="mt">${r.by ? `<span>✍️ ${esc(r.by)}</span>` : ""}<span>${esc(whenTH(r.created_at))}</span></div>
+    <div class="ac"><button type="button" data-copy="${r.id}">📋 คัดลอก</button></div></div>`));
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); }
+  toast("คัดลอกแล้ว");
+}
+const findTask = (id) => D.data.b3.find((t) => t.id === id);
+$("#dash").onclick = async (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.dt) { D.tab = b.dataset.dt; D.more = false; drawDash(); return; }
+  if (b.dataset.b1) { D.b1 = b.dataset.b1; D.more = false; drawDash(); return; }
+  if ("more" in b.dataset) { D.more = true; drawDash(); return; }
+  if (b.id === "addBtn") return openAdd(D.tab === "b1" ? "b1" : D.tab);
+  if (b.id === "basketBar") { D.tab = "b1"; D.b1 = "basket"; D.more = false; drawDash(); return; }
+  if (b.dataset.bkat) return openWhen("bk", b.dataset.bkat);
+  if (b.dataset.bkfollow) return openWhen("follow", b.dataset.bkfollow);
+  if (b.dataset.bkassign) { location.href = link("assign/", { item: b.dataset.bkassign }); return; }
+  if (b.dataset.bkkeep) return busy(b, async () => { try { await api("app/items/keep", { id: b.dataset.bkkeep }); toast("เก็บเป็น Memo แล้ว"); loadDash(); } catch (er) { toast(er.message); } });
+  if (b.dataset.copy) { const all = [...D.data.b1.today, ...D.data.b1.long, ...D.data.b1.company, ...D.data.b1.past]; const r = all.find((x) => x.id === b.dataset.copy); if (r) copyText(r.body && r.body !== r.title ? r.title + "\n" + r.body : r.title); return; }
+  if (b.dataset.b2done) return busy(b, async () => { try { await api("app/items/update", { id: b.dataset.b2done, source: "reminder", done: true }); toast("เรียบร้อย ✓"); loadDash(); } catch (er) { toast(er.message); } });
+  if (b.dataset.b2move) return openWhen("b2", b.dataset.b2move);
+  if (b.dataset.b3nudge) return busy(b, async () => { try { await api("nudge", { task_ids: [b.dataset.b3nudge] }); toast("ตามแล้ว"); loadDash(); } catch (er) { toast(er.message); } });
+  if (b.dataset.b3ext) return openWhen("b3", b.dataset.b3ext);
+  if (b.dataset.b3done || b.dataset.b3req) {
+    sheets ??= Duck.ownerSheets({ after: () => loadDash() });
+    const t = findTask(b.dataset.b3done || b.dataset.b3req);
+    if (t) b.dataset.b3done ? sheets.openUpdate(t) : sheets.openRequest(t);
+  }
+};
+
+// ----- เลื่อน: เตือน (B2) = ตั้งเวลาใหม่ · งานที่ฉันสั่ง (B3) = เลื่อนกำหนดส่ง -----
+let W = null;
+function openWhen(kind, id) {
+  W = { kind, id };
+  const t = todayStr(), now = bkkNow(), h = now.getUTCHours();
+  const chips = kind !== "b3"
+    ? [["+1 ชม.", null, null, 1], ...(h < 16 ? [["วันนี้ 17:00", t, "17:00"]] : []), ["พรุ่งนี้ 9:00", addDays(t, 1), "09:00"], ["จันทร์หน้า 9:00", addDays(t, ((8 - new Date(t + "T00:00:00Z").getUTCDay()) % 7) || 7), "09:00"]]
+    : [["พรุ่งนี้ 17:00", addDays(t, 1), "17:00"], ["อีก 3 วัน", addDays(t, 3), "17:00"], ["อีก 1 สัปดาห์", addDays(t, 7), "17:00"]];
+  $("#whenT").textContent = { b2: "เลื่อนเตือนไปเมื่อไหร่", b3: "เลื่อนกำหนดส่งเป็น", bk: "เตือนเรื่องนี้เมื่อไหร่", follow: "ให้ใครช่วยตาม เมื่อไหร่" }[kind];
+  $("#whenSub").textContent = kind === "b2" ? (D.data.b2.find((x) => x.id === id)?.title || "") : kind === "b3" ? (findTask(id)?.title || "")
+    : (D.data.b1.basket.find((x) => x.id === id)?.title || "") + (kind === "follow" ? " · ถึงเวลา คนนั้นได้รับเรื่องนี้ด้วย" : " · ใส่เวลาแล้วย้ายไป To Do");
+  $("#wWhoBox").hidden = kind !== "follow";
+  if (kind === "follow") {
+    $("#wWho").innerHTML = '<option value="">กำลังโหลด…</option>';
+    (D.people ? Promise.resolve() : api("app/people").then((r) => { D.people = r.people || []; })).then(() => {
+      $("#wWho").innerHTML = '<option value="">เลือกคน</option>' + D.people.map((p) => `<option value="${esc(p.id)}">${esc(p.name + (p.line ? "" : " (ยังไม่ผูก LINE)"))}</option>`).join("");
+    }).catch((er) => { $("#whenMsg").innerHTML = `<div class="errbox">${esc(er.message)}</div>`; });
+  }
+  $("#whenChips").innerHTML = chips.map(([l, d, tm, plus]) => `<button type="button" aria-pressed="false" data-d="${d ?? ""}" data-t="${tm ?? ""}" data-plus="${plus ?? ""}">${l}</button>`).join("");
+  $("#wDate").value = addDays(t, 1); $("#wDate").min = t; $("#wTime").value = kind === "b3" ? "17:00" : "09:00"; $("#whenMsg").innerHTML = "";
+  openSheet("#whenSheet");
+}
+$("#whenChips").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.plus) { const d = new Date(Date.now() + 3600e3 + 7 * 3600e3); $("#wDate").value = d.toISOString().slice(0, 10); $("#wTime").value = pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()); }
+  else { $("#wDate").value = b.dataset.d; $("#wTime").value = b.dataset.t; }
+  for (const x of $$("#whenChips button")) x.setAttribute("aria-pressed", String(x === b));
+};
+$("#whenGo").onclick = (e) => busy(e.target, async () => {
+  const d = $("#wDate").value, t = $("#wTime").value;
+  if (!d || !t) { $("#whenMsg").innerHTML = '<div class="errbox">เลือกวันและเวลาก่อนครับ</div>'; return; }
+  try {
+    if (Date.parse(isoTH(d, t)) <= Date.now()) { $("#whenMsg").innerHTML = '<div class="errbox">เวลานี้ผ่านไปแล้วครับ</div>'; return; }
+    if (W.kind === "follow" && !$("#wWho").value) { $("#whenMsg").innerHTML = '<div class="errbox">เลือกคนที่จะช่วยตามก่อนครับ</div>'; return; }
+    if (W.kind === "b2") await api("app/items/update", { id: W.id, source: "reminder", at: isoTH(d, t) });
+    else if (W.kind === "b3") await api("extend", { task_id: W.id, due: `${d}T${t}` });
+    else await api("app/items/remind", { id: W.id, at: isoTH(d, t), to: W.kind === "follow" ? $("#wWho").value : null });
+    closeSheets(); toast(W.kind === "bk" ? "ตั้งเตือนแล้ว ย้ายไป To Do" : W.kind === "follow" ? "ตั้งคนตามแล้ว" : "เลื่อนแล้ว"); loadDash();
+  } catch (er) { $("#whenMsg").innerHTML = `<div class="errbox">${esc(er.message)}</div>`; }
+});
+
+// ----- แบบฟอร์มเพิ่ม: กรอกไม่เหมือนกันตามประเภท (ผัง: TEMPLATE B1 B2 B3 + REQUIREMENT) -----
+let F = { type: "b2", memo: "short", scope: "me" };
+const field = (id, label, html, req = false) => `<div class="field"><label for="${id}">${label}${req ? ' <span class="req">*</span>' : ""}</label>${html}</div>`;
+const sel = (id, opts, none) => `<select class="inp" id="${id}">${none ? `<option value="">${none}</option>` : ""}${opts.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("")}</select>`;
+async function openAdd(type) {
+  F = { ...F, type: type === "b3" && D.role === "staff" ? "b2" : type };
+  drawAdd(); openSheet("#addSheet");
+  try {
+    if (!D.people) D.people = (await api("app/people")).people || [];
+    if (D.role !== "staff" && !D.assign) D.assign = await api("assign/options");
+    drawAdd();
+  } catch (e) { $("#addMsg").innerHTML = `<div class="errbox">${esc(e.message)}</div>`; }
+}
+function drawAdd() {
+  const types = [["b1", "Memo", "จดไว้"], ["b2", "เตือน", "มีเวลา"], ...(D.role !== "staff" ? [["b3", "ติดตาม", "มอบงาน @คน"]] : [])];
+  $("#ftabs").style.gridTemplateColumns = `repeat(${types.length},1fr)`;
+  $("#ftabs").innerHTML = types.map(([k, t, s]) => `<button type="button" data-ft="${k}" aria-pressed="${F.type === k}">${t}<small>${s}</small></button>`).join("");
+  const o = D.opts || { companies: [], groups: [], projects: [] };
+  const projOpts = o.projects.map((p) => [p.id, p.code + " · " + p.name]);
+  const t = todayStr();
+  const dueChips = (f) => `<div class="chiprow">${[["วันนี้ 17:00", t, "17:00"], ["พรุ่งนี้ 9:00", addDays(t, 1), "09:00"], ["พรุ่งนี้ 17:00", addDays(t, 1), "17:00"], ["ศุกร์นี้ 17:00", addDays(t, ((5 - new Date(t + "T00:00:00Z").getUTCDay()) + 7) % 7 || 7), "17:00"]]
+    .map(([l, d, tm]) => `<button type="button" aria-pressed="false" data-${f}d="${d}" data-${f}t="${tm}">${l}</button>`).join("")}</div>`;
+  let h = "";
+  if (F.type === "b1") {
+    h = `<div class="field"><span class="lbl">แบบ</span><div class="seg"><button type="button" data-mm="short" aria-pressed="${F.memo === "short"}">สั้น · วันนี้</button><button type="button" data-mm="long" aria-pressed="${F.memo === "long"}">ยาว · เก็บไว้ใช้</button></div></div>`
+      + (F.memo === "long" ? `<div class="field"><span class="lbl">ของใคร</span><div class="seg"><button type="button" data-sc="me" aria-pressed="${F.scope === "me"}">ส่วนตัว</button><button type="button" data-sc="co" aria-pressed="${F.scope === "co"}">ข้อมูลบริษัท</button></div></div>`
+        + (F.scope === "co" ? field("fCo", "บริษัท", sel("fCo", o.companies.map((c) => [c.id, c.name])), true) + '<p class="hint" style="margin-top:-8px">ทุกคนในบริษัทนี้จะเห็นและคัดลอกได้</p>' : "") : "")
+      + field("fTitle", "หัวข้อ", `<input class="inp" id="fTitle" maxlength="200" placeholder="${F.memo === "long" ? "เช่น บัญชีบริษัท · ที่อยู่ออกใบกำกับ" : "เช่น ไอเดียหน้าบ้าน"}">`, true)
+      + field("fBody", "รายละเอียด", `<textarea class="inp" id="fBody" rows="4" maxlength="5000" placeholder="${F.memo === "long" ? "เบอร์โทร · อีเมล · เลขบัญชี · เลขผู้เสียภาษี · ที่อยู่" : ""}"></textarea>`);
+  } else if (F.type === "b2") {
+    h = field("fTitle", "หัวข้อ", '<input class="inp" id="fTitle" maxlength="200" placeholder="เช่น โทรหาเจ้าของบ้าน">', true)
+      + field("fDate", "เมื่อไหร่", `<div class="inp2"><input class="inp" type="date" id="fDate" min="${t}" value="${addDays(t, 1)}"><input class="inp" type="time" id="fTime" value="09:00"></div>${dueChips("w")}`, true)
+      + field("fWho", "ใคร", sel("fWho", (D.people || []).map((p) => [p.id, p.name + (p.line ? "" : " (ยังไม่ผูก LINE)")]), "ฉันเอง"))
+      + field("fGroup", "กลุ่ม LINE", sel("fGroup", o.groups.map((g) => [g.id, g.name]), "ไม่ส่งในกลุ่ม"))
+      + field("fProj", "โปรเจกต์", sel("fProj", projOpts, "ไม่ผูก"));
+  } else {
+    const ppl = (D.assign?.people || []).map((p) => [p.id, p.name + (p.dept ? " · " + p.dept : "")]);
+    h = field("fWho", "ใคร", sel("fWho", ppl, "เลือกคน"), true)
+      + field("fTitle", "หัวข้อ", '<input class="inp" id="fTitle" maxlength="100" placeholder="เช่น ส่งแบบห้องน้ำชั้น 2">', true)
+      + field("fProj", "โปรเจกต์", sel("fProj", projOpts, "ไม่ผูก"))
+      + field("fPhase", "เฟส", sel("fPhase", [], "เลือกโปรเจกต์ก่อน"))
+      + field("fDate", "กำหนดส่ง", `<div class="inp2"><input class="inp" type="date" id="fDate" min="${t}" value="${addDays(t, 1)}"><input class="inp" type="time" id="fTime" value="17:00"></div>${dueChips("w")}`, true)
+      + field("fDetail", "รายละเอียด", '<textarea class="inp" id="fDetail" rows="3" maxlength="1000"></textarea>');
+  }
+  $("#addFields").innerHTML = h; $("#addMsg").innerHTML = "";
+  $("#addGo").textContent = F.type === "b1" ? "บันทึก Memo" : F.type === "b2" ? "ตั้งเตือน" : D.role === "ceo" ? "ส่งงาน (การ์ดดำ)" : "มอบงาน";
+}
+$("#addSheet").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b || b.id === "addGo") return;
+  if (b.dataset.ft) { F.type = b.dataset.ft; drawAdd(); return; }
+  if (b.dataset.mm) { F.memo = b.dataset.mm; drawAdd(); return; }
+  if (b.dataset.sc) { F.scope = b.dataset.sc; drawAdd(); return; }
+  if (b.dataset.wd) { $("#fDate").value = b.dataset.wd; $("#fTime").value = b.dataset.wt; for (const x of $$("#addFields .chiprow button")) x.setAttribute("aria-pressed", String(x === b)); }
+};
+$("#addSheet").onchange = (e) => {
+  if (e.target.id !== "fProj" || F.type !== "b3") return;
+  const p = D.opts.projects.find((x) => x.id === e.target.value);
+  const list = p ? (D.assign?.phases?.[p.company_id] || []) : [];
+  $("#fPhase").innerHTML = `<option value="">${p ? (list.length ? "ไม่ระบุเฟส" : "บริษัทนี้ยังไม่มีเฟส") : "เลือกโปรเจกต์ก่อน"}</option>` + list.map((x) => `<option>${esc(x)}</option>`).join("");
+};
+$("#addForm").onsubmit = (e) => {
+  e.preventDefault();
+  const v = (id) => ($("#" + id)?.value || "").trim();
+  const bad = (m) => { $("#addMsg").innerHTML = `<div class="errbox" role="alert">${esc(m)}</div>`; };
+  if (!v("fTitle")) return bad("ใส่หัวข้อก่อนครับ");
+  let path, body;
+  if (F.type === "b1") {
+    if (F.memo === "long" && F.scope === "co" && !v("fCo")) return bad("เลือกบริษัทก่อนครับ");
+    path = "app/items"; body = { kind: "note", title: v("fTitle"), body: v("fBody") || null, long_term: F.memo === "long", company_id: F.memo === "long" && F.scope === "co" ? v("fCo") : null };
+  } else if (F.type === "b2") {
+    if (!v("fDate") || !v("fTime")) return bad("เลือกวันและเวลาก่อนครับ");
+    if (Date.parse(isoTH(v("fDate"), v("fTime"))) <= Date.now()) return bad("เวลานี้ผ่านไปแล้วครับ");
+    path = "app/items"; body = { title: v("fTitle"), at: isoTH(v("fDate"), v("fTime")), to: v("fWho") || null, group_id: v("fGroup") || null, project_id: v("fProj") || null };
+  } else {
+    if (!v("fWho")) return bad("เลือกคนที่จะมอบงานก่อนครับ");
+    path = "assign"; body = { owner_id: v("fWho"), title: v("fTitle"), detail: v("fDetail") || null, due: `${v("fDate")}T${v("fTime")}`, project_id: v("fProj") || null, phase: v("fPhase") || null };
+  }
+  busy($("#addGo"), async () => {
+    try {
+      await api(path, body);
+      closeSheets(); toast(F.type === "b1" ? "บันทึก Memo แล้ว" : F.type === "b2" ? "ตั้งเตือนแล้ว" : "ส่งงานแล้ว");
+      D.tab = F.type; if (F.type === "b1") D.b1 = F.memo === "short" ? "today" : F.scope === "co" ? "company" : "long";
+      loadDash();
+    } catch (er) { bad(er.message); }
+  }, "กำลังบันทึก…");
+};
 
 (async () => {
   // เปิดผ่าน https://liff.line.me/<id>/<page>/ → liff.init จะพาไปหน้านั้นเอง ไม่ต้องแสดงเมนู
@@ -208,6 +494,7 @@ function render(me) {
   $("#dos").innerHTML = mine(DOS).map((x) => x.href ? `<a href="${esc(link(x.href))}">${face(x)}</a>` : `<button type="button" data-do="${DOS.indexOf(x)}">${face(x)}</button>`).join("");
   $("#guide").href = chatLink("วิธีใช้");
   $("#chatSec").hidden = false;
+  loadDash(m.role);
 }
 
 // ===== ดูข้อมูล: ถามผ่าน app/chat แล้วแสดงคำตอบใน sheet =====
