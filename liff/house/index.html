@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>บ้าน · IPED</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="../shared/app.css">
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js" charset="utf-8" defer></script>
+<script src="../shared/app.js"></script>
+<!--
+  IPED · บ้าน (LIFF) · ทุกหลัง (ไม่มี ?code) และรายละเอียดเต็มของหลังเดียว (?code=2503 · &tab=work)
+  ข้อมูล: GET app-api/houses · GET app-api/house?code= (supabase/functions/_shared/housedetail.ts)
+  แท็บ: ภาพรวม · ขั้นงาน · งาน · หน้างาน · ทีม · เงิน (เฉพาะคนที่เห็นภาพรวมการเงิน)
+  ส่วนที่มาจาก InfiniCore (สถานะ/ทีม PM · งาน/Station PM · Con Infini) ดึงไม่ได้ = บอกในส่วนนั้น ส่วนอื่นยังแสดง
+  ทดสอบ: http://localhost:8766/house/?dev=<LINE userId>&code=2503
+-->
+<style>
+.hero{display:flex;flex-direction:column;gap:10px}
+.hero h1{margin:0;font-size:20px;line-height:1.3;overflow-wrap:anywhere}
+.hero .code{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.chain{font-size:13px;color:var(--muted)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.st{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--surface2);color:var(--muted);white-space:nowrap}
+.st.active,.st.planning{background:var(--ok-bg);color:var(--green-ink)}
+.st.on_hold{background:var(--warn-bg);color:var(--warn)}
+.st.completed{background:var(--info-bg);color:var(--info)}
+.st.archived{background:var(--surface2);color:var(--faint)}
+.st.wait-customer{background:var(--warn-bg);color:var(--warn)}
+.st.wait-us{background:var(--bad-bg);color:var(--bad)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.kpi{background:var(--surface2);border-radius:12px;padding:8px 6px;text-align:center;min-width:0}
+.kpi b{display:block;font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums}
+.kpi small{display:block;font-size:11px;color:var(--muted);line-height:1.3}
+.kpi.bad b{color:var(--bad)} .kpi.warn b{color:var(--warn)}
+.waitbox{border-radius:12px;padding:10px 12px;font-size:14px;background:var(--warn-bg);color:var(--warn)}
+.waitbox.us{background:var(--bad-bg);color:var(--bad)}
+.waitbox b{display:block}
+.panel{display:flex;flex-direction:column;gap:12px;padding:12px 0 16px}
+h2.sec{font-size:15px;margin:10px 0 0;display:flex;align-items:baseline;gap:8px}
+h2.sec small{font-size:12px;font-weight:500;color:var(--muted)}
+.rows{display:flex;flex-direction:column}
+.r{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:flex-start}
+.r:first-child{border-top:0;padding-top:2px}
+.r .dot{width:9px;height:9px;border-radius:99px;background:var(--duck-soft);margin-top:7px;flex:none}
+.r .dot.g{background:var(--green-ink)} .r .dot.a{background:var(--amber)} .r .dot.r{background:var(--bad)} .r .dot.i{background:var(--info)}
+.r .b{flex:1;min-width:0}
+.r .t{font-weight:600;overflow-wrap:anywhere}
+.r .s{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.r .end{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;text-align:right}
+.r .end.bad{color:var(--bad)}
+.kvl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px}
+.kvl dt{color:var(--muted)} .kvl dd{margin:0;overflow-wrap:anywhere;font-weight:500}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.steps li{display:flex;gap:10px;position:relative;padding-bottom:14px}
+.steps li:last-child{padding-bottom:0}
+.steps li::before{content:"";position:absolute;left:11px;top:24px;bottom:0;width:2px;background:var(--line)}
+.steps li:last-child::before{display:none}
+.steps .n{width:24px;height:24px;border-radius:99px;flex:none;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--surface2);color:var(--muted);border:2px solid var(--line);position:relative;z-index:1}
+.steps li.done .n{background:var(--green-ink);border-color:var(--green-ink);color:#fff}
+.steps li.now .n{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.steps li.late .n{background:var(--bad);border-color:var(--bad);color:#fff}
+.steps .b{flex:1;min-width:0}
+.steps .t{font-weight:600;overflow-wrap:anywhere}
+.steps li:not(.now):not(.done) .t{color:var(--muted)}
+.steps .s{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.steps .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.tg{font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--surface2);color:var(--muted)}
+.tg.gate{background:var(--info-bg);color:var(--info)} .tg.pay{background:var(--ok-bg);color:var(--green-ink)} .tg.late{background:var(--bad-bg);color:var(--bad)}
+.steps details{margin-top:4px;font-size:13px}
+.steps details summary{color:var(--green-ink);font-weight:600;cursor:pointer;min-height:32px;display:flex;align-items:center}
+.bar{height:10px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green-ink);border-radius:99px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.side{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.side>div{background:var(--surface2);border-radius:12px;padding:10px}
+.side h3{margin:0 0 4px;font-size:13px;color:var(--muted)}
+.side p{margin:0;font-size:14px;overflow-wrap:anywhere}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.plans button{border:1px solid var(--line);border-radius:10px;background:var(--surface2);padding:0;overflow:hidden;aspect-ratio:1;position:relative}
+.plans img{width:100%;height:100%;object-fit:cover;display:block}
+.plans span{position:absolute;left:0;right:0;bottom:0;font-size:11px;font-weight:700;background:rgba(0,0,0,.55);color:#fff;padding:2px 4px;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+details.rep{border-top:1px solid var(--line);padding:6px 0}
+details.rep:first-of-type{border-top:0}
+details.rep summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600}
+details.rep summary small{font-weight:500;color:var(--muted)}
+.rep .in{display:flex;flex-direction:column;gap:8px;font-size:14px;padding-bottom:6px}
+.rep .in h4{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.rep ul{margin:0;padding-left:18px}
+.note2{font-size:12px;color:var(--faint);text-align:center;padding:4px 8px}
+.miss{font-size:13px;color:var(--muted);background:var(--surface2);border-radius:12px;padding:10px 12px}
+.filters{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.filters button{flex:none;min-height:40px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:600;padding:0 12px}
+.filters button[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.hlist{display:flex;flex-direction:column;gap:8px}
+.hcard{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;width:100%}
+.hcard .ht{display:flex;gap:8px;align-items:baseline;width:100%}
+.hcard .ht b{font-size:13px;color:var(--muted);flex:none}
+.hcard .ht .nm{font-weight:600;flex:1;min-width:0;overflow-wrap:anywhere}
+.hcard .s{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.hcard .go{color:var(--faint);flex:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <a class="iconbtn" id="back" href="../" data-page aria-label="ย้อนกลับ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+      <div class="brand"><div class="logo" aria-hidden="true">🏠</div><div style="min-width:0"><b id="title">บ้านทุกหลัง</b><div class="me" id="me">กำลังโหลด…</div></div></div>
+      <button class="iconbtn" id="refresh" aria-label="โหลดข้อมูลใหม่"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+    </div>
+    <div class="tabs" role="tablist" aria-label="หมวดข้อมูลบ้าน" id="tabs" hidden></div>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <div class="state" id="boot"><div class="spin"></div>กำลังโหลด…</div>
+  <div id="view" hidden></div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const { $, $$, esc, api, boot, fail, toast, busy, link, when } = Duck;
+const S = { list: null, d: null, code: null, tab: "summary", filter: "all", q: "" };
+
+// ===== ป้าย =====
+const STATUS = { planning: "วางแผน", active: "กำลังทำ", on_hold: "พักงาน", completed: "เสร็จแล้ว", archived: "ปิดโปรเจกต์" };
+const CO = { ia: "I.A.", coninfini: "CON", destech: "Destech", chatia: "CHÂTIA", infini: "INFINI", unknown: "ไม่ระบุบริษัท" };
+const MGMT = { "On Going": "กำลังทำ", Hold: "พักงาน", Complete: "เสร็จแล้ว", Discontinue: "ปิดโปรเจกต์", Unknown: "ไม่ระบุ" };
+const MGMT_CLS = { "On Going": "active", Hold: "on_hold", Complete: "completed", Discontinue: "archived" };
+const PMT = { todo: "ยังไม่เริ่ม", in_progress: "กำลังทำ", review: "รอตรวจ", done: "เสร็จแล้ว" };
+const DEF = { not_set: "ยังไม่ตั้งสถานะ", waiting: "รอเริ่ม", in_progress: "กำลังแก้", review: "รอตรวจรับ", done: "เสร็จแล้ว" };
+const INSP = { draft: "ร่าง", in_progress: "กำลังตรวจ", passed: "ผ่าน", failed: "ไม่ผ่าน" };
+const WEATHER = { sunny: "☀️ แดดออก", cloudy: "⛅ มีเมฆ", rain: "🌧 ฝนตก", rainy: "🌧 ฝนตก", storm: "⛈ พายุ" };
+const OBST = { design: "แบบ", manpower: "คนงาน", material: "วัสดุ", weather: "สภาพอากาศ", equipment: "เครื่องมือ", permit: "ใบอนุญาต", client: "ลูกค้า", safety: "ความปลอดภัย", other: "อื่นๆ" };
+const TSTAT = { overdue: "เลยกำหนด", blocked: "ติดปัญหา", in_progress: "กำลังทำ", not_started: "ยังไม่เริ่ม", done: "เสร็จแล้ว", awaiting: "รออนุมัติ", extpend: "ขอเลื่อน", review: "รอตรวจ", revise: "แก้ไข", rejected: "ไม่อนุมัติ" };
+const hasMoney = (m) => !!m && !!(m.contract_value || m.budget || m.spent || m.installments?.total);
+const coName = (c) => CO[c] ?? c ?? "ไม่ระบุบริษัท";
+const join = (xs) => xs.filter((x) => x !== null && x !== undefined && x !== false && x !== "" && x !== 0).join(" · ");
+const day = (v) => v ? when(String(v).length <= 10 ? v + "T00:00:00+07:00" : new Date(new Date(v).getTime() + 7 * 3600e3).toISOString().slice(0, 19) + "+07:00", false) : "";
+const dayTime = (v) => v ? when(new Date(new Date(v).getTime() + 7 * 3600e3).toISOString().slice(0, 19) + "+07:00") : "";
+const nDays = (n) => n == null ? "" : n === 0 ? "วันนี้" : n + " วัน";
+const baht = (x) => x == null ? "—" : "฿" + Math.round(+x).toLocaleString("th-TH");
+const st = (s) => `<span class="st ${esc(s)}">${esc(STATUS[s] ?? s)}</span>`;
+const row = (dot, t, s, end, endBad) => `<div class="r"><span class="dot ${dot}"></span><div class="b"><div class="t">${t}</div>${s ? `<div class="s">${s}</div>` : ""}</div>${end ? `<span class="end${endBad ? " bad" : ""}">${end}</span>` : ""}</div>`;
+const card = (html) => `<div class="card"><div class="rows">${html}</div></div>`;
+const sec = (t, sub) => `<h2 class="sec">${t}${sub ? ` <small>${sub}</small>` : ""}</h2>`;
+const miss = (t) => `<div class="miss">${t}</div>`;
+// วันเวลาของข้อมูล: src = แหล่งเดียว (PM) · ไม่ระบุ = แหล่งที่เก่าสุดที่ยังไม่สด (เหมือนการ์ดใน LINE)
+const fresh = (f, src, name) => {
+  const xs = f || [], x = src ? xs.find((y) => y.src === src) : xs.filter((y) => !y.live).sort((a, b) => String(a.as_of).localeCompare(String(b.as_of)))[0];
+  return src && !x ? "" : !x || x.live ? "ข้อมูลสดจาก " + name : "ข้อมูล " + name + " ณ " + dayTime(x.as_of) + " · ยังไม่อัปเดตอัตโนมัติ";
+};
+
+// ===== เริ่ม =====
+(async () => {
+  try {
+    const me = await boot();
+    if (!me.me?.internal && me.me?.internal !== undefined) { fail(Object.assign(new Error("หน้านี้ใช้ได้เฉพาะคนในบริษัทครับ"), { status: 403 })); return; }
+    Duck.fixLinks();
+    await go(new URLSearchParams(location.search).get("code"), new URLSearchParams(location.search).get("tab"), false);
+    $("#boot").hidden = true; $("#view").hidden = false;
+  } catch (e) { fail(e); }
+})();
+
+// เปลี่ยนหน้าในที่เดิม (ไม่โหลดใหม่) · ปุ่มย้อนกลับของเครื่องใช้ได้
+async function go(code, tab, push = true) {
+  S.code = code && /^\d{4}$/.test(code) ? code : null;
+  if (tab) S.tab = tab;
+  if (push) {
+    const u = new URL(location.href);
+    if (S.code) u.searchParams.set("code", S.code); else u.searchParams.delete("code");
+    if (S.code && S.tab !== "summary") u.searchParams.set("tab", S.tab); else u.searchParams.delete("tab");
+    history.pushState(null, "", u);
+  }
+  if (S.code) await loadHouse(); else await loadList();
+  window.scrollTo(0, 0);
+}
+window.addEventListener("popstate", () => { const q = new URLSearchParams(location.search); S.tab = q.get("tab") || "summary"; go(q.get("code"), null, false).catch((e) => toast(e.message)); });
+$("#refresh").onclick = (e) => busy(e.currentTarget, () => (S.code ? loadHouse(true) : loadList(true)).then(() => toast("อัปเดตแล้ว")).catch((er) => toast(er.message)), "…");
+// หน้าบ้านหลังเดียว → ปุ่มย้อนกลับไปหน้าทุกหลัง · หน้าทุกหลัง → กลับหน้าหลัก IPED
+$("#back").onclick = (e) => { if (!S.code) return; e.preventDefault(); S.tab = "summary"; go(null).catch((er) => toast(er.message)); };
+
+// ===== ทุกหลัง =====
+const FILTERS = [["all", "ทั้งหมด"], ["customer", "ค้างที่ลูกค้า"], ["us", "ค้างที่เรา"], ["going", "กำลังทำ"], ["hold", "พักงาน"], ["closed", "เสร็จ / ปิด"]];
+const groupOf = (h) => h.status === "Complete" || h.status === "Discontinue" ? "closed" : h.status === "Hold" ? "hold" : h.wait?.on === "customer" ? "customer" : h.wait?.on === "us" ? "us" : "going";
+async function loadList(force) {
+  if (!S.list || force) S.list = await api("houses");
+  $("#title").textContent = "บ้านทุกหลัง";
+  $("#me").textContent = S.list.houses.length + " หลัง" + (S.list.pm_ok ? " · สถานะตาม INFINI Management" : " · ยังดึงสถานะจาก INFINI Management ไม่ได้");
+  $("#tabs").hidden = true;
+  drawList();
+}
+function drawList() {
+  const hs = S.list.houses, q = S.q.trim().toLowerCase();
+  const n = (k) => hs.filter((h) => k === "all" || groupOf(h) === k).length;
+  const list = hs.filter((h) => (S.filter === "all" || groupOf(h) === S.filter) && (!q || (h.code + " " + h.name).toLowerCase().includes(q)))
+    .sort((a, b) => ["customer", "us", "going", "hold", "closed"].indexOf(groupOf(a)) - ["customer", "us", "going", "hold", "closed"].indexOf(groupOf(b)) || (b.wait?.days ?? -1) - (a.wait?.days ?? -1) || a.code.localeCompare(b.code));
+  $("#view").innerHTML = `<div class="panel">
+    <input class="inp" id="q" value="${esc(S.q)}" placeholder="ค้นหารหัสหรือชื่อบ้าน" aria-label="ค้นหาบ้าน" enterkeyhint="search">
+    <div class="filters" role="group" aria-label="กรองบ้าน">${FILTERS.map(([k, t]) => `<button type="button" data-f="${k}" aria-pressed="${S.filter === k}">${t} ${n(k)}</button>`).join("")}</div>
+    <div class="hlist">${list.map((h) => `<button type="button" class="hcard" data-code="${esc(h.code)}">
+      <div class="ht"><b>${esc(h.code)}</b><span class="nm">${esc(h.name)}</span><span class="go" aria-hidden="true">›</span></div>
+      <div class="pills">${h.pm ? h.pm.map((p) => `<span class="st ${esc(p.status)}">${esc(coName(p.company))} · ${esc(STATUS[p.status] ?? p.status)}</span>`).join("") : `<span class="st ${MGMT_CLS[h.status] ?? ""}">${esc(MGMT[h.status] ?? h.status ?? "ไม่ระบุ")}</span>`}
+        ${h.wait ? `<span class="st wait-${esc(h.wait.on)}">${h.wait.on === "customer" ? "⏳ ค้างที่ลูกค้า" : "🔧 ค้างที่เรา"}${h.wait.days != null ? " " + nDays(h.wait.days) : ""}</span>` : ""}</div>
+      <div class="s">${esc(join([h.wait?.note, h.stage, h.stage && h.stage_days != null && "อยู่ขั้นนี้มา " + nDays(h.stage_days), h.iped_open && "งานใน IPED " + h.iped_open]) || coName(h.company))}</div>
+    </button>`).join("") || `<div class="empty">ไม่พบบ้านที่ตรงกับที่ค้นหา</div>`}</div>
+  </div>`;
+  $("#q").oninput = (e) => { S.q = e.target.value; const pos = e.target.selectionStart; drawList(); const el = $("#q"); el.focus(); el.setSelectionRange(pos, pos); };
+}
+$("#view").addEventListener("click", (e) => {
+  const f = e.target.closest("[data-f]"); if (f) { S.filter = f.dataset.f; drawList(); return; }
+  const h = e.target.closest("[data-code]"); if (h) { S.tab = "summary"; go(h.dataset.code).catch((er) => toast(er.message)); return; }
+  const t = e.target.closest("[data-tab]"); if (t) { setTab(t.dataset.tab); return; }
+  const p = e.target.closest("[data-plan]"); if (p) { const urls = (S.d.plans?.plans || []).map((x) => x.url); Duck.viewPhotos(urls, +p.dataset.plan); }
+});
+
+// ===== หลังเดียว =====
+const TABS = [["summary", "ภาพรวม"], ["phase", "ขั้นงาน"], ["work", "งาน"], ["site", "หน้างาน"], ["team", "ทีม"], ["money", "เงิน"]];
+async function loadHouse(force) {
+  if (!S.d || S.d.code !== S.code || force) {
+    $("#view").innerHTML = `<div class="state"><div class="spin"></div>กำลังดึงข้อมูลบ้าน ${esc(S.code)}…</div>`;
+    S.d = await api("house?code=" + encodeURIComponent(S.code));
+  }
+  const d = S.d;
+  $("#title").textContent = d.code + " · " + d.house.name;
+  $("#me").textContent = "ข้อมูล ณ " + dayTime(d.fetched_at);
+  if (!TABS.some(([k]) => k === S.tab) || (S.tab === "money" && !hasMoney(d.money))) S.tab = "summary";
+  drawHouse();
+}
+function badges(d) {
+  const pm = d.pm?.house, site = d.site?.house, iped = d.tasks.filter((t) => t.p < 100);
+  return { work: pm?.late || 0, site: site?.overdue || 0, iped: iped.filter((t) => t.status === "overdue").length };
+}
+function drawTabs() {
+  const d = S.d, b = badges(d);
+  const badge = { work: b.work + b.iped, site: b.site };
+  $("#tabs").hidden = false;
+  $("#tabs").innerHTML = TABS.filter(([k]) => k !== "money" || hasMoney(d.money)).map(([k, t]) =>
+    `<button role="tab" id="tab-${k}" aria-controls="view" aria-selected="${S.tab === k}" tabindex="${S.tab === k ? 0 : -1}" data-tab="${k}">${t}${badge[k] ? `<span class="n hot" aria-label="${badge[k]} เรื่องเลยกำหนด">${badge[k]}</span>` : ""}</button>`).join("");
+  const sel = $("#tab-" + S.tab), bar = $("#tabs");
+  if (sel && (sel.offsetLeft < bar.scrollLeft || sel.offsetLeft + sel.offsetWidth > bar.scrollLeft + bar.clientWidth)) bar.scrollLeft = sel.offsetLeft - 16;
+}
+$("#tabs").onclick = (e) => { const b = e.target.closest("[data-tab]"); if (b) setTab(b.dataset.tab); };
+$("#tabs").onkeydown = (e) => {
+  if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const bs = $$("[role=tab]", $("#tabs")), i = bs.findIndex((b) => b.dataset.tab === S.tab);
+  const j = (i + (e.key === "ArrowRight" ? 1 : -1) + bs.length) % bs.length;
+  e.preventDefault(); setTab(bs[j].dataset.tab); $("#tab-" + bs[j].dataset.tab).focus();
+};
+function setTab(k) {
+  S.tab = k;
+  const u = new URL(location.href);
+  if (k === "summary") u.searchParams.delete("tab"); else u.searchParams.set("tab", k);
+  history.replaceState(null, "", u);
+  drawHouse();
+  window.scrollTo(0, 0);
+}
+function drawHouse() {
+  drawTabs();
+  const draw = { summary: tabSummary, phase: tabPhase, work: tabWork, site: tabSite, team: tabTeam, money: tabMoney }[S.tab] || tabSummary;
+  $("#view").innerHTML = `<div class="panel" role="tabpanel" aria-labelledby="tab-${S.tab}">${draw(S.d)}</div>`;
+}
+
+// หัวบ้าน (ทุกแท็บ): ชื่อ · บริษัท · สถานะแยกบริษัท · ค้างที่ใคร · ตัวเลขหลัก
+function head(d) {
+  const h = d.house, pmH = d.pm?.house, site = d.site?.house, open = d.tasks.filter((t) => t.p < 100);
+  const pills = d.pm_status?.length ? d.pm_status.map((p) => `<span class="st ${esc(p.status)}">${esc(coName(p.company))} · ${esc(STATUS[p.status] ?? p.status)}${p.waiting_for_pm ? " ⏳" : ""}</span>`).join("")
+    : `<span class="st ${MGMT_CLS[h.status] ?? ""}">${esc(MGMT[h.status] ?? h.status ?? "ไม่ระบุ")}</span>`;
+  const kpi = (v, label, cls = "") => `<div class="kpi ${v ? cls : ""}"><b>${v ?? "—"}</b><small>${label}</small></div>`;
+  return `<div class="card hero">
+    <div><div class="code">${esc(d.code)} · ${esc((h.companies?.length ? h.companies : [h.company]).map(coName).join(" → "))}</div><h1>${esc(h.name)}</h1>
+      <div class="chain">${esc(join([h.type !== "Unknown" && h.type, h.department !== "Unknown" && h.department, h.customer && "ลูกค้า " + h.customer, h.coordinator && "ผู้ประสานงาน " + h.coordinator.nick]))}</div></div>
+    <div class="pills">${pills}</div>
+    ${d.wait ? `<div class="waitbox${d.wait.on === "us" ? " us" : ""}"><b>${d.wait.on === "customer" ? "⏳ ค้างที่ลูกค้า" : "🔧 ค้างที่เรา"}${d.wait.days != null ? " · " + nDays(d.wait.days) : ""}</b>${esc(d.wait.note || "ไม่ได้ระบุเรื่อง")}</div>` : ""}
+    <div class="kpis">
+      ${kpi(pmH ? pmH.open : null, "งานเปิด (PM)")}${kpi(pmH ? pmH.late : null, "เลยกำหนด (PM)", "bad")}
+      ${kpi(site ? site.open : null, "defect ค้าง", site?.overdue ? "bad" : "warn")}${kpi(open.length, "งานใน IPED", open.some((t) => t.status === "overdue") ? "bad" : "")}
+    </div>
+  </div>`;
+}
+
+// ===== แท็บ: ภาพรวม =====
+function tabSummary(d) {
+  const out = [head(d)], h = d.house, pm = d.pm, site = d.site;
+  // ต้องดูตอนนี้
+  const now = [];
+  if (pm?.late?.length) for (const t of pm.late.slice(0, 3)) now.push(row("r", esc(t.title), esc(join([t.assignee, t.station || t.part, "งาน PM"])), "เกิน " + t.days_late + " วัน", true));
+  if (site?.overdue?.length) for (const x of site.overdue.slice(0, 3)) now.push(row("r", esc(x.title || "defect"), esc(join([DEF[x.stage] ?? x.stage, x.category, "defect"])), "เกิน " + x.days_late + " วัน", true));
+  for (const t of d.tasks.filter((t) => t.status === "overdue").slice(0, 3)) now.push(row("r", esc(t.title), esc(join([t.owner, "งานใน IPED"])), "ครบ " + day(t.due), true));
+  if (pm?.review?.length) for (const t of pm.review.filter((t) => (t.review_days ?? 0) >= 3).slice(0, 2)) now.push(row("a", esc(t.title), esc(join(["รอ " + (t.approver || "ผู้ตรวจ") + " ตรวจ", t.station])), "รอ " + t.review_days + " วัน"));
+  out.push(sec("⚠️ ต้องดูตอนนี้"), now.length ? card(now.join("")) : miss("ไม่มีงานเลยกำหนดหรือ defect เกินกำหนด ✓"));
+  // ตอนนี้อยู่ไหน
+  const cur = d.phase.steps.find((s) => s.seq === d.phase.current);
+  const where = [];
+  if (cur) where.push(row("i", "ขั้น " + cur.seq + "/" + d.phase.steps.length + " · " + esc(cur.name), esc(join([cur.grp, d.phase.days != null && "อยู่ขั้นนี้มา " + nDays(d.phase.days)]))));
+  if (d.construction.current) where.push(row("i", "ก่อสร้างขั้น " + d.construction.current + "/16 · " + esc(d.construction.stages.find((s) => s.seq === d.construction.current)?.name ?? ""), ""));
+  for (const sd of ["EX", "IN"]) {
+    const pmSt = (pm?.stations || []).filter((s) => s.side === sd);
+    const curSt = pmSt.find((s) => s.started && !s.done);
+    if (curSt) where.push(row(curSt.days_late ? "r" : "i", (sd === "EX" ? "Exterior" : "Interior") + " · " + esc(curSt.short + " " + curSt.station), esc(join([curSt.due_date && "ครบ " + day(curSt.due_date), curSt.subtasks && "งานย่อย " + curSt.subtasks_done + "/" + curSt.subtasks])), curSt.days_late ? "เกิน " + curSt.days_late + " วัน" : "", !!curSt.days_late));
+    else { const seq = d.stations[sd === "EX" ? "ex" : "in"]; const t = d.stations.list.find((x) => x.side === sd && x.seq === seq); if (t) where.push(row("i", (sd === "EX" ? "Exterior" : "Interior") + " · " + esc(t.name), esc(t.grp || ""))); }
+  }
+  out.push(sec("📍 ตอนนี้อยู่ไหน"), where.length ? card(where.join("")) : miss("ยังไม่ได้ระบุขั้นงาน · บอกใน LINE ได้ เช่น \"" + esc(d.code) + " ไปขั้น 3\" หรือ \"" + esc(d.code) + " ไป E5\""));
+  // รายงานล่าสุด
+  const rep = site?.report || d.reports?.reports?.[0];
+  if (rep) out.push(sec("📝 รายงานหน้างานล่าสุด", day(rep.report_date)), `<div class="card">${reportBody(rep)}</div>`);
+  // ข้อมูลบ้าน
+  out.push(sec("ℹ️ ข้อมูลบ้าน"), `<div class="card"><dl class="kvl">
+    <dt>รหัส</dt><dd>${esc(d.code)}</dd><dt>ชื่อ</dt><dd>${esc(h.name)}</dd>
+    <dt>บริษัท</dt><dd>${esc((h.companies?.length ? h.companies : [h.company]).map(coName).join(" → "))}</dd>
+    <dt>ประเภท</dt><dd>${esc(h.type ?? "—")}</dd><dt>แผนก</dt><dd>${esc(h.department ?? "—")}</dd>
+    <dt>ลูกค้า</dt><dd>${esc(h.customer ?? "—")}</dd><dt>ผู้ประสานงาน</dt><dd>${esc(h.coordinator ? h.coordinator.nick + (h.coordinator.name ? " (" + h.coordinator.name + ")" : "") : "—")}</dd>
+    <dt>ชื่อเรียกในแชต</dt><dd>${esc(h.aliases?.join(", ") || "—")}</dd>
+    <dt>สถานะในเป็ด</dt><dd>${esc(MGMT[h.status] ?? h.status ?? "—")}${h.from_pm ? " · ตาม INFINI Management" : ""}</dd>
+  </dl></div>`);
+  out.push(`<p class="note2">${esc(join([fresh(pm?.fresh, "project_manager", "INFINI Management"), fresh(site?.fresh, null, "Con Infini")]))}</p>`);
+  return out.join("");
+}
+
+// ===== แท็บ: ขั้นงาน =====
+function tabPhase(d) {
+  const out = [head(d)], ph = d.phase;
+  if (ph.steps.length) {
+    out.push(sec("🧭 ขั้นงาน " + esc(coName(d.house.company)) + (ph.line ? " · " + esc(ph.line) : ""), ph.current ? "อยู่ขั้น " + ph.current + "/" + ph.steps.length : "ยังไม่ระบุขั้น"));
+    out.push(`<div class="card"><ol class="steps">${ph.steps.map((s) => {
+      const cls = !ph.current ? "" : s.seq < ph.current ? "done" : s.seq === ph.current ? "now" : "";
+      const more = join([s.customer && "ลูกค้า: " + s.customer, s.team && "ทีม: " + s.team, s.systems && "ระบบ: " + s.systems, s.output && "ผลงาน: " + s.output, s.handoff && "ส่งต่อ: " + s.handoff]);
+      return `<li class="${cls}"><span class="n">${s.seq < ph.current ? "✓" : s.seq}</span><div class="b"><div class="t">${esc(s.name)}</div>
+        ${s.grp ? `<div class="s">${esc(s.grp)}</div>` : ""}${cls === "now" && ph.days != null ? `<div class="s">อยู่ขั้นนี้มา ${nDays(ph.days)}</div>` : ""}
+        ${s.gate || s.pay ? `<div class="tags">${s.gate ? `<span class="tg gate">🚪 ${esc(s.gate)}</span>` : ""}${s.pay ? `<span class="tg pay">฿ ${esc(s.pay)}</span>` : ""}</div>` : ""}
+        ${more ? `<details><summary>รายละเอียดขั้นนี้</summary><div class="s">${esc(more).replaceAll(" · ", "<br>")}</div></details>` : ""}</div></li>`;
+    }).join("")}</ol></div>`);
+  } else out.push(sec("🧭 ขั้นงาน"), miss("ยังไม่มีแม่แบบขั้นงานของบริษัทนี้"));
+  // Station Map (PM)
+  const sts = d.pm?.stations || [];
+  for (const [sd, label] of [["EX", "Exterior"], ["IN", "Interior"]]) {
+    const xs = sts.filter((s) => s.side === sd).sort((a, b) => a.sort_order - b.sort_order);
+    if (xs.length) {
+      const done = xs.filter((s) => s.done).length;
+      out.push(sec("🗺 Station Map · " + label, "เสร็จ " + done + "/" + xs.length));
+      out.push(`<div class="card"><ol class="steps">${xs.map((s) => {
+        const cls = s.done ? "done" : s.days_late ? "late" : s.started ? "now" : "";
+        return `<li class="${cls}"><span class="n">${s.done ? "✓" : esc(s.short.replace(/^(SD|DD|FC)0?/, ""))}</span><div class="b"><div class="t">${esc(s.short + " · " + s.station)}</div>
+          <div class="s">${esc(join([s.done ? "เสร็จแล้ว" : s.started ? "กำลังทำ" : "ยังไม่เริ่ม", s.start_date && "เริ่ม " + day(s.start_date), s.due_date && "ครบ " + day(s.due_date), s.subtasks && "งานย่อย " + s.subtasks_done + "/" + s.subtasks, s.part && "ช่วง " + s.part]))}</div>
+          ${s.days_late || s.reschedules ? `<div class="tags">${s.days_late ? `<span class="tg late">เกิน ${s.days_late} วัน</span>` : ""}${s.reschedules ? `<span class="tg">เลื่อน ${s.reschedules} ครั้ง</span>` : ""}</div>` : ""}</div></li>`;
+      }).join("")}</ol></div>`);
+    } else {
+      const seq = d.stations[sd === "EX" ? "ex" : "in"], list = d.stations.list.filter((x) => x.side === sd);
+      if (seq) out.push(sec("🗺 Station · " + label, "จากที่บันทึกในเป็ด"), `<div class="card"><ol class="steps">${list.map((s) =>
+        `<li class="${s.seq < seq ? "done" : s.seq === seq ? "now" : ""}"><span class="n">${s.seq < seq ? "✓" : s.seq}</span><div class="b"><div class="t">${esc(s.name)}</div>${s.grp ? `<div class="s">${esc(s.grp)}</div>` : ""}</div></li>`).join("")}</ol></div>`);
+    }
+  }
+  if (!sts.length && !d.pm) out.push(miss("ยังดึง Station Map จาก INFINI Management ไม่ได้ตอนนี้"));
+  // ก่อสร้าง 16 ขั้น
+  const c = d.construction;
+  if (c.current || d.house.companies?.includes("coninfini")) {
+    out.push(sec("🏗 ก่อสร้าง 16 ขั้น", c.current ? "อยู่ขั้น " + c.current + "/16" : "ยังไม่เริ่ม"),
+      `<div class="card"><div class="bar" role="progressbar" aria-valuenow="${c.current || 0}" aria-valuemin="0" aria-valuemax="16" aria-label="ก่อสร้าง ${c.current || 0} จาก 16 ขั้น"><i style="width:${((c.current || 0) / 16) * 100}%"></i></div>
+      <ol class="steps" style="margin-top:12px">${c.stages.map((s) => `<li class="${!c.current ? "" : s.seq < c.current ? "done" : s.seq === c.current ? "now" : ""}"><span class="n">${c.current && s.seq < c.current ? "✓" : s.seq}</span><div class="b"><div class="t">${esc(s.name)}</div><div class="s">${esc(join([s.grp, s.note && "฿ " + s.note]))}</div></div></li>`).join("")}</ol></div>`);
+  }
+  return out.join("");
+}
+
+// ===== แท็บ: งาน =====
+function pmTask(t, kind) {
+  const end = kind === "late" ? "เกิน " + t.days_late + " วัน" : kind === "review" ? "รอ " + (t.review_days ?? 0) + " วัน" : t.due_date ? "ครบ " + day(t.due_date) : "";
+  return row(kind === "late" ? "r" : kind === "review" ? "a" : "i", esc(t.title),
+    esc(join([t.assignee && "ผู้ทำ " + t.assignee, kind === "review" && t.approver && "ผู้ตรวจ " + t.approver, t.side, t.station, t.part, t.paused && "พักไว้", t.revisions && "แก้ " + t.revisions + " ครั้ง", PMT[t.status] && kind !== "late" && PMT[t.status]])), end, kind === "late");
+}
+function tabWork(d) {
+  const out = [head(d)], pm = d.pm;
+  if (pm?.house) {
+    const h = pm.house;
+    out.push(sec("📋 งานใน INFINI Management", fresh(pm.fresh, "project_manager", "PM")),
+      `<div class="card nums">${[["งานเปิด", h.open], ["ยังไม่เริ่ม", h.todo], ["กำลังทำ", h.doing], ["รอตรวจ", h.review], ["เลยกำหนด", h.late], ["เลื่อน (30 วัน)", h.postpones_30d]].map(([l, v]) => `<div class="kpi ${l === "เลยกำหนด" && v ? "bad" : ""}"><b>${v ?? 0}</b><small>${l}</small></div>`).join("")}</div>`);
+    if (h.next_due || h.max_days_late || h.max_review_days) out.push(`<p class="note2">${esc(join([h.next_due && "ครบกำหนดถัดไป " + day(h.next_due), h.max_days_late && "เลยนานสุด " + h.max_days_late + " วัน", h.max_review_days && "รอตรวจนานสุด " + h.max_review_days + " วัน"]))}</p>`);
+    if (pm.late?.length) out.push(sec("⏰ เลยกำหนด", pm.late.length + " งาน"), card(pm.late.map((t) => pmTask(t, "late")).join("")));
+    if (pm.review?.length) out.push(sec("🔍 รอตรวจ", pm.review.length + " งาน"), card(pm.review.map((t) => pmTask(t, "review")).join("")));
+    if (pm.doing?.length) out.push(sec("▶ กำลังทำ", pm.doing.length + " งาน"), card(pm.doing.map((t) => pmTask(t, "doing")).join("")));
+    if (!pm.late?.length && !pm.review?.length && !pm.doing?.length) out.push(miss("ไม่มีงานเปิดใน INFINI Management ✓"));
+  } else out.push(sec("📋 งานใน INFINI Management"), miss(pm ? "บ้านนี้ยังไม่มีงานใน INFINI Management" : "ยังดึงงานจาก INFINI Management ไม่ได้ตอนนี้"));
+  const open = d.tasks.filter((t) => t.p < 100), done = d.tasks.filter((t) => t.p >= 100);
+  out.push(sec("🦆 งานใน IPED", open.length + " เปิด · " + done.length + " เสร็จ"));
+  out.push(d.tasks.length ? card(d.tasks.map((t) => row(t.status === "overdue" ? "r" : t.p >= 100 ? "g" : t.status === "blocked" ? "a" : "i",
+    (t.special ? "⚫ " : "") + esc(t.title), esc(join([t.owner, TSTAT[t.status] ?? t.status, t.p < 100 && t.p + "%"])), t.p >= 100 ? "เสร็จ" : "ครบ " + day(t.due), t.status === "overdue")).join(""))
+    : miss("ยังไม่มีงานที่สั่งผ่าน IPED สำหรับบ้านนี้ · สั่งใน LINE ได้ เช่น \"ให้คุณ... ทำ ... ภายใน... บ้าน " + esc(d.code) + "\""));
+  return out.join("");
+}
+
+// ===== แท็บ: หน้างาน (Con Infini) =====
+function reportBody(r) {
+  const list = (xs) => `<ul>${xs.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+  const parts = [];
+  parts.push(`<div class="s">${esc(join([r.report_no && "ฉบับที่ " + r.report_no, r.status === "draft" ? "ร่าง ยังไม่ส่ง" : r.status === "submitted" && "ส่งแล้ว", WEATHER[r.weather] ?? r.weather, r.rain_hours?.length && "ฝนช่วง " + r.rain_hours.join(", ") + " น.", r.start_time && "เวลา " + r.start_time.slice(0, 5) + "–" + (r.end_time || "").slice(0, 5), r.workers && "คนงาน " + r.workers + " คน"]))}</div>`);
+  if (r.progress_summary) parts.push(`<h4>ความคืบหน้า</h4><div>${esc(r.progress_summary)}</div>`);
+  if (r.activities?.length) parts.push(`<h4>งานที่ทำ</h4>` + list(r.activities.map((a) => esc(join([a.trade, a.what, a.where, a.qty && a.qty + " " + (a.unit || ""), a.progress != null && a.progress + "%"])))));
+  if (r.crew?.length) parts.push(`<h4>ทีมช่าง</h4><div>${esc(r.crew.map((c) => (c.trade || "ไม่ระบุ") + " " + (c.workers ?? 0) + (c.kind ? " (" + c.kind + ")" : "")).join(" · "))}</div>`);
+  if (r.equipment?.length) parts.push(`<h4>เครื่องมือ</h4><div>${esc(r.equipment.map((x) => join([x.name, x.qty && x.qty + " " + (x.unit || "")])).join(" · "))}</div>`);
+  if (r.obstructions?.length) parts.push(`<h4>ปัญหา / อุปสรรค</h4>` + list(r.obstructions.map((o) => esc((OBST[o.type] ?? o.type ?? "อื่นๆ") + (o.note ? ": " + o.note : "")))));
+  if (r.tomorrow_plan) parts.push(`<h4>แผนพรุ่งนี้</h4><div>${esc(r.tomorrow_plan)}</div>`);
+  if (r.recommendations) parts.push(`<h4>ข้อแนะนำ</h4><div>${esc(r.recommendations)}</div>`);
+  return `<div class="rep"><div class="in">${parts.join("")}</div></div>`;
+}
+function defRow(x, kind) {
+  return row(kind === "overdue" ? "r" : kind === "review" ? "i" : "a", esc(x.title || "ไม่มีหัวข้อ"), esc(join([DEF[x.stage] ?? x.stage, x.category, kind !== "overdue" && x.due_date && "ครบ " + day(x.due_date)])), kind === "overdue" ? "เกิน " + x.days_late + " วัน" : "", kind === "overdue");
+}
+function tabSite(d) {
+  const out = [head(d)], r = d.site, h = r?.house;
+  if (!r) return out.concat(miss("ยังดึงข้อมูลหน้างานจาก Con Infini ไม่ได้ตอนนี้ ลองกดโหลดใหม่")).join("");
+  if (!h) return out.concat(miss("บ้านนี้ยังไม่มีใน Con Infini (ยังไม่เริ่มงานหน้างาน)")).join("");
+  out.push(sec("🛠 Defect", h.defects + " รายการ · เสร็จ " + h.done),
+    `<div class="card nums">${[["ค้าง", h.open], ["เกินกำหนด", h.overdue], ["กำลังแก้", h.in_progress], ["รอเริ่ม", h.waiting], ["รอตรวจรับ", h.review], ["ยังไม่ตั้ง", h.not_set]].map(([l, v]) => `<div class="kpi ${l === "เกินกำหนด" && v ? "bad" : ""}"><b>${v ?? 0}</b><small>${l}</small></div>`).join("")}</div>`);
+  if (h.defects) out.push(`<div class="card"><div class="bar" role="progressbar" aria-valuenow="${h.done}" aria-valuemin="0" aria-valuemax="${h.defects}" aria-label="defect เสร็จ ${h.done} จาก ${h.defects}"><i style="width:${(h.done / h.defects) * 100}%"></i></div><div class="s" style="margin-top:6px;font-size:13px;color:var(--muted)">เสร็จ ${h.done}/${h.defects}${h.last_defect_update ? " · อัปเดตล่าสุด " + day(h.last_defect_update) : ""}</div></div>`);
+  if (r.overdue?.length) out.push(sec("⏰ เกินกำหนด", "นานสุดก่อน"), card(r.overdue.map((x) => defRow(x, "overdue")).join("")));
+  if (r.review?.length) out.push(sec("🔍 รอตรวจรับ"), card(r.review.map((x) => defRow(x, "review")).join("")));
+  if (r.soon?.length) out.push(sec("📅 ใกล้ครบกำหนด"), card(r.soon.map((x) => defRow(x, "soon")).join("")));
+  if (r.by_category?.length) out.push(sec("📊 ค้างตามหมวด"), card(r.by_category.map((c) => row(c.overdue ? "r" : "a", esc(c.category), "", "ค้าง " + c.open + (c.overdue ? " · เกิน " + c.overdue : ""), !!c.overdue)).join("")));
+  out.push(sec("✅ ตรวจงาน", h.inspections + " ครั้ง" + (h.last_inspection ? " · ล่าสุด " + day(h.last_inspection) : "")),
+    r.inspections?.length ? card(r.inspections.map((i) => row(i.fail ? "r" : i.status === "passed" ? "g" : "i", esc(i.title || "ตรวจงาน"),
+      esc(join([INSP[i.status] ?? i.status, day(i.inspected_at), i.items && i.items + " ข้อ", "ผ่าน " + i.pass, i.fail && "ไม่ผ่าน " + i.fail, i.pending && "รอตรวจ " + i.pending, i.na && "ไม่เกี่ยว " + i.na])))).join("")) : miss("ยังไม่มีการตรวจงาน"));
+  const reps = d.reports?.reports || [];
+  out.push(sec("📝 รายงานประจำวัน", (h.reports ?? reps.length) + " ฉบับ"));
+  out.push(reps.length ? `<div class="card">${reps.map((x, i) => `<details class="rep"${i === 0 ? " open" : ""}><summary>${esc(day(x.report_date))} <small>${esc(join([WEATHER[x.weather] ?? x.weather, x.workers && "คนงาน " + x.workers, x.status === "draft" && "ร่าง"]))}</small></summary>${reportBody(x)}</details>`).join("")}</div>`
+    : miss(d.reports ? "ยังไม่มีรายงานประจำวัน" : "ยังดึงรายงานประจำวันไม่ได้ตอนนี้"));
+  const plans = d.plans?.plans || [];
+  out.push(sec("🗺 แปลน", plans.length + " แผ่น · แตะเพื่อดูเต็มจอ"));
+  out.push(plans.length ? `<div class="plans">${plans.map((p, i) => `<button type="button" data-plan="${i}" aria-label="เปิดแปลน ${esc(p.name || "")}"><img src="${esc(p.url)}" alt="" loading="lazy"><span>${esc(join([p.level != null && "ชั้น " + p.level, p.zone, p.name]))}</span></button>`).join("")}</div>`
+    : miss(d.plans ? "ยังไม่มีแปลนใน Con Infini" : "ยังดึงแปลนไม่ได้ตอนนี้"));
+  out.push(`<p class="note2">${esc(fresh(r.fresh, null, "Con Infini"))} · รูปและตำแหน่ง defect ดูใน Con Infini</p>`);
+  return out.join("");
+}
+
+// ===== แท็บ: ทีม =====
+function tabTeam(d) {
+  const out = [head(d)];
+  const names = (xs) => (xs || []).map((x) => x?.nick).filter(Boolean).join(", ");
+  if (d.pm_status === null) out.push(miss("ยังดึงทีมจาก INFINI Management ไม่ได้ตอนนี้"));
+  else if (!d.pm_status.length) out.push(miss("บ้านนี้ยังไม่มีใน INFINI Management"));
+  for (const p of d.pm_status || []) {
+    out.push(sec(esc(coName(p.company)), STATUS[p.status] ?? p.status),
+      `<div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <div class="pills">${st(p.status)}${p.waiting_for_pm ? `<span class="st">⏳ กำลังส่งเข้า PM ${p.waiting_for_pm}</span>` : ""}${p.period ? `<span class="st">${esc(p.period)}</span>` : ""}</div>
+        <div class="side"><div><h3>Exterior (EX)</h3><p><b>${esc(p.ex_main?.nick ?? "—")}</b>${names(p.ex_assist) ? `<br><span style="color:var(--muted)">ผู้ช่วย ${esc(names(p.ex_assist))}</span>` : ""}</p></div>
+          <div><h3>Interior (IN)</h3><p><b>${esc(p.in_main?.nick ?? "—")}</b>${names(p.in_assist) ? `<br><span style="color:var(--muted)">ผู้ช่วย ${esc(names(p.in_assist))}</span>` : ""}</p></div></div>
+        ${p.updated_at ? `<div class="s" style="font-size:12px;color:var(--faint)">แก้ล่าสุด ${esc(dayTime(p.updated_at))}${p.updated_by ? " โดย " + esc(p.updated_by) : ""}</div>` : ""}
+      </div>`);
+  }
+  if (d.house.coordinator) out.push(sec("🤝 ผู้ประสานงานลูกค้า"), card(row("i", esc(d.house.coordinator.nick), esc(d.house.coordinator.name || ""))));
+  out.push(`<p class="note2">สถานะและทีมมาจาก INFINI Management · แก้ใน INFINI Management${d.can_change ? " หรือพิมพ์ \"เปลี่ยนสถานะ " + esc(d.code) + "\" ในแชต IPED" : ""}</p>`);
+  return out.join("");
+}
+
+// ===== แท็บ: เงิน (เฉพาะคนที่เห็นภาพรวมการเงิน) =====
+function tabMoney(d) {
+  const out = [head(d)], m = d.money;
+  if (!m) return out.join("");
+  const has = m.contract_value || m.budget || m.spent || m.installments?.total;
+  if (!has) return out.concat(sec("💰 เงิน"), miss("ยังไม่มีข้อมูลสัญญาหรืองวดเงินของบ้านนี้ในเป็ด")).join("");
+  out.push(sec("💰 สัญญาและงบ"), `<div class="card"><dl class="kvl">
+    <dt>มูลค่าสัญญา</dt><dd>${baht(m.contract_value)}</dd><dt>งบประมาณ</dt><dd>${baht(m.budget)}</dd>
+    <dt>ใช้ไปแล้ว</dt><dd>${baht(m.spent)}${m.budget ? " (" + Math.round((m.spent / m.budget) * 100) + "%)" : ""}</dd>
+    <dt>ความคืบหน้า</dt><dd>${m.progress != null ? m.progress + "%" : "—"}</dd>
+    <dt>เริ่ม</dt><dd>${esc(day(m.start) || "—")}</dd><dt>กำหนดเสร็จ</dt><dd>${esc(day(m.target_end) || "—")}</dd>
+  </dl></div>`);
+  const i = m.installments;
+  if (i?.total) out.push(sec("🧾 งวดเงิน", "รับแล้ว " + (i.paid ?? 0) + "/" + i.total), `<div class="card">
+    <div class="bar"><i style="width:${((i.paid ?? 0) / i.total) * 100}%"></i></div>
+    <div class="s" style="margin-top:6px;font-size:13px;color:var(--muted)">วางบิลแล้ว ${i.billed ?? 0} · รับเงินแล้ว ${i.paid ?? 0} · ทั้งหมด ${i.total} งวด</div>
+    ${i.next ? `<div style="margin-top:10px"><b>งวดถัดไป:</b> ${esc(i.next.label)} · ${baht(i.next.amount)}${i.next.due ? " · ครบ " + esc(day(i.next.due)) : ""}</div>` : ""}</div>`);
+  return out.join("");
+}
+</script>
+</body>
+</html>
