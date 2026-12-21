@@ -103,6 +103,17 @@ details.rep summary small{font-weight:500;color:var(--muted)}
 .hcard .ht .nm{font-weight:600;flex:1;min-width:0;overflow-wrap:anywhere}
 .hcard .s{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .hcard .go{color:var(--faint);flex:none}
+#board{display:flex;flex-direction:column;gap:12px}
+.df{border-top:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;gap:4px}
+.df:first-child{border-top:0;padding-top:2px}
+.df .t{font-weight:600;overflow-wrap:anywhere}
+.df .s{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.df .s b{color:var(--bad)}
+.df .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.df .acts button{min-height:40px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:600;padding:0 12px}
+.df .acts button.main{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+#actMsg{min-height:22px;font-size:14px;margin:4px 0 8px}
+#actMsg.ok{color:var(--green-ink)} #actMsg.bad{color:var(--bad)}
 </style>
 </head>
 <body>
@@ -121,6 +132,17 @@ details.rep summary small{font-weight:500;color:var(--muted)}
   <div class="state" id="boot"><div class="spin"></div>กำลังโหลด…</div>
   <div id="view" hidden></div>
 </main>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="actSheet" role="dialog" aria-modal="true" aria-labelledby="actTitle" hidden>
+  <div class="grab"></div>
+  <h3><span id="actTitle"></span><button class="close" data-close aria-label="ปิด">×</button></h3>
+  <p class="s" id="actSub" style="margin:0 0 12px;color:var(--muted);font-size:14px"></p>
+  <form id="actForm">
+    <div id="actFields"></div>
+    <div id="actMsg" role="status" aria-live="polite"></div>
+    <div class="actions"><button class="btn" type="button" id="actTry">ทดลองก่อน</button><button class="btn primary" type="submit" id="actGo">ยืนยัน</button></div>
+  </form>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -216,6 +238,7 @@ $("#view").addEventListener("click", (e) => {
   const f = e.target.closest("[data-f]"); if (f) { S.filter = f.dataset.f; drawList(); return; }
   const h = e.target.closest("[data-code]"); if (h) { S.tab = "summary"; go(h.dataset.code).catch((er) => toast(er.message)); return; }
   const t = e.target.closest("[data-tab]"); if (t) { setTab(t.dataset.tab); return; }
+  const x = e.target.closest("[data-act]"); if (x) { openAct(x.dataset.id, x.dataset.act); return; }
   const p = e.target.closest("[data-plan]"); if (p) { const urls = (S.d.plans?.plans || []).map((x) => x.url); Duck.viewPhotos(urls, +p.dataset.plan); }
 });
 
@@ -224,6 +247,7 @@ const TABS = [["summary", "ภาพรวม"], ["phase", "ขั้นงา�
 async function loadHouse(force) {
   if (!S.d || S.d.code !== S.code || force) {
     $("#view").innerHTML = `<div class="state"><div class="spin"></div>กำลังดึงข้อมูลบ้าน ${esc(S.code)}…</div>`;
+    S.board = null;
     S.d = await api("house?code=" + encodeURIComponent(S.code));
   }
   const d = S.d;
@@ -264,6 +288,7 @@ function drawHouse() {
   drawTabs();
   const draw = { summary: tabSummary, phase: tabPhase, work: tabWork, site: tabSite, team: tabTeam, money: tabMoney }[S.tab] || tabSummary;
   $("#view").innerHTML = `<div class="panel" role="tabpanel" aria-labelledby="tab-${S.tab}">${draw(S.d)}</div>`;
+  if (S.tab === "site") loadBoard();
 }
 
 // หัวบ้าน (ทุกแท็บ): ชื่อ · บริษัท · สถานะแยกบริษัท · ค้างที่ใคร · ตัวเลขหลัก
@@ -409,6 +434,69 @@ function reportBody(r) {
 function defRow(x, kind) {
   return row(kind === "overdue" ? "r" : kind === "review" ? "i" : "a", esc(x.title || "ไม่มีหัวข้อ"), esc(join([DEF[x.stage] ?? x.stage, x.category, kind !== "overdue" && x.due_date && "ครบ " + day(x.due_date)])), kind === "overdue" ? "เกิน " + x.days_late + " วัน" : "", kind === "overdue");
 }
+// ===== สั่งงาน defect เข้า Con Infini (CEO · ช่วงทดลอง) =====
+const DS = { unknown: "ยังไม่ตั้งสถานะ", open: "รออนุมัติให้เริ่ม", reassign: "รอเปลี่ยนคน", pending: "รอเริ่ม", in_progress: "กำลังแก้", review: "รอตรวจรับ", completed: "เสร็จแล้ว" };
+let A = null;
+async function loadBoard(force) {
+  const box = $("#board"); if (!box || !S.d.can_change) return;
+  if (!S.board || S.board.code !== S.code || force) {
+    const code = S.code;
+    try { S.board = { code, ...(await api("defects?code=" + code)) }; } catch (e) { S.board = { code, defects: null, err: e.message }; }
+    if (S.code !== code || !$("#board")) return;
+  }
+  const b = S.board, ds = b.defects;
+  $("#board").innerHTML = sec("✋ สั่งงาน defect", ds ? ds.length + " รายการที่ยังไม่ปิด" : "") + (!ds ? miss(esc(b.err || "ยังดึง defect ที่สั่งงานได้จาก Con Infini ไม่ได้ตอนนี้"))
+    : !ds.length ? miss("ไม่มี defect ที่ยังไม่ปิด ✓")
+    : `<div class="card">${[...ds].sort((a, c) => (c.status === "review") - (a.status === "review") || (c.days_late || 0) - (a.days_late || 0)).map((x) => `<div class="df"><div class="t">${x.pin ? esc("#" + x.pin + " ") : ""}${esc(x.title || "ไม่มีหัวข้อ")}</div>
+        <div class="s">${esc(join([DS[x.status] ?? x.status, x.assignee || "ยังไม่มีผู้รับผิดชอบ", x.due_date && "ส่ง " + day(x.due_date)]))}${x.days_late ? ` · <b>เกิน ${x.days_late} วัน</b>` : ""}</div>
+        ${x.actions.length ? `<div class="acts">${x.actions.map((k, i) => `<button type="button" class="${i === 0 && (k === "approve" || k === "approve_start") ? "main" : ""}" data-act="${k}" data-id="${esc(x.id)}">${esc(b.labels[k])}</button>`).join("")}</div>` : ""}</div>`).join("")}</div>`);
+}
+const HELP = { approve: "ปิดงานนี้ว่าตรวจผ่าน", reject: "ส่งกลับให้แก้ พร้อมวันใหม่", approve_start: "ให้ผู้รับผิดชอบเริ่มงานได้", set_dates: "เว้นช่องที่ไม่เปลี่ยนไว้ตามเดิม", set_assignee: "คนใหม่จะได้รับแจ้งใน Con Infini", force_complete: "ปิดงานทันที ไม่ผ่านขั้นตรวจรับ" };
+function openAct(id, act) {
+  const x = S.board.defects.find((y) => y.id === id); if (!x) return;
+  A = { x, act, ref: crypto.randomUUID(), busy: false };
+  $("#actTitle").textContent = S.board.labels[act];
+  $("#actSub").textContent = (x.title || "defect") + " · " + HELP[act];
+  const f = (l, h) => `<div class="field"><label>${l}${h}</label></div>`, date = (n, l, v) => f(l, `<input class="inp" type="date" name="${n}" value="${esc(v || "")}">`);
+  $("#actFields").innerHTML = (act === "reject" ? f("เหตุผลที่ตีกลับ", `<textarea class="inp" name="reason" maxlength="500" required placeholder="เช่น สียังไม่เรียบ ขัดใหม่"></textarea>`) : "")
+    + (act === "reject" || act === "set_dates" ? date("start_date", "วันเริ่ม", act === "reject" ? "" : x.start_date) + date("due_date", "วันส่ง", act === "reject" ? "" : x.due_date) : "")
+    + (act === "set_assignee" ? f("ผู้รับผิดชอบใหม่", `<select class="inp" name="assignee_person"><option value="">— ไม่มีผู้รับผิดชอบ —</option>${S.board.people.map((p) => `<option value="${esc(p.id)}" ${p.id === x.assignee_person ? "selected" : ""}>${esc(p.nick + (p.name ? " · " + p.name : ""))}</option>`).join("")}</select>`) : "")
+    + (act === "approve" || act === "force_complete" ? f("หมายเหตุ (ไม่บังคับ)", `<input class="inp" name="note" maxlength="500">`) : "");
+  say(""); lock(false); Duck.openSheet("#actSheet");
+}
+const say = (t, k = "") => { const m = $("#actMsg"); m.textContent = t; m.className = k; };
+const lock = (on) => { A.busy = on; $("#actGo").disabled = $("#actTry").disabled = on; };
+async function runAct(dry) {
+  if (!A || A.busy) return;
+  const f = new FormData($("#actForm")), args = {}, now = A, x = A.x;
+  for (const [k, v] of f) {
+    if (k === "assignee_person") args[k] = v || null;
+    else if (k.endsWith("_date")) { if (now.act === "reject" || v !== (x[k] || "")) args[k] = v || null; }
+    else if (v.trim()) args[k] = v.trim();
+  }
+  if (now.act === "reject" && !(args.reason && args.start_date && args.due_date)) return say("ใส่เหตุผล วันเริ่ม และวันส่งใหม่ให้ครบก่อนครับ", "bad");
+  if (now.act === "set_dates" && !Object.keys(args).length) return say("ยังไม่ได้เปลี่ยนวันไหนเลยครับ", "bad");
+  if (now.act === "set_assignee" && args.assignee_person === (x.assignee_person || null)) return say("เลือกคนใหม่ก่อนครับ", "bad");
+  lock(true); say(dry ? "กำลังทดลอง (ยังไม่แก้จริง)…" : "กำลังส่งเข้า Con Infini…");
+  try {
+    const r = await api("defects/act", { code: S.code, id: x.id, action: now.act, args, updated_at: x.updated_at, dry, ref: dry ? crypto.randomUUID() : now.ref });
+    if (r.state !== "queued") { say(r.text, "bad"); return; }
+    for (let i = 0; i < 20; i++) {
+      await new Promise((ok) => setTimeout(ok, 2500));
+      if (A !== now) return;   // ปิดแผ่นนี้ไปแล้ว
+      const q = await api("defects/result?id=" + encodeURIComponent(r.id)).catch(() => null);
+      if (!q?.done) continue;
+      say(q.text, q.ok ? "ok" : "bad");
+      if (!dry && q.ok) { toast(q.text); Duck.closeSheets(); A = null; await loadBoard(true); }
+      return;
+    }
+    say("Con Infini ยังไม่ตอบใน 1 นาที คำสั่งยังรออยู่ในคิว กดโหลดใหม่ภายหลังเพื่อดูผล", "bad");
+  } catch (e) { say(e.message, "bad"); } finally { if (A === now) lock(false); }
+}
+$("#actForm").onsubmit = (e) => { e.preventDefault(); runAct(false); };
+$("#actTry").onclick = () => runAct(true);
+$("#scrim").addEventListener("click", () => { A = null; }); $("#actSheet [data-close]").addEventListener("click", () => { A = null; });
+
 function tabSite(d) {
   const out = [head(d)], r = d.site, h = r?.house;
   if (!r) return out.concat(miss("ยังดึงข้อมูลหน้างานจาก Con Infini ไม่ได้ตอนนี้ ลองกดโหลดใหม่")).join("");
@@ -416,6 +504,7 @@ function tabSite(d) {
   out.push(sec("🛠 Defect", h.defects + " รายการ · เสร็จ " + h.done),
     `<div class="card nums">${[["ค้าง", h.open], ["เกินกำหนด", h.overdue], ["กำลังแก้", h.in_progress], ["รอเริ่ม", h.waiting], ["รอตรวจรับ", h.review], ["ยังไม่ตั้ง", h.not_set]].map(([l, v]) => `<div class="kpi ${l === "เกินกำหนด" && v ? "bad" : ""}"><b>${v ?? 0}</b><small>${l}</small></div>`).join("")}</div>`);
   if (h.defects) out.push(`<div class="card"><div class="bar" role="progressbar" aria-valuenow="${h.done}" aria-valuemin="0" aria-valuemax="${h.defects}" aria-label="defect เสร็จ ${h.done} จาก ${h.defects}"><i style="width:${(h.done / h.defects) * 100}%"></i></div><div class="s" style="margin-top:6px;font-size:13px;color:var(--muted)">เสร็จ ${h.done}/${h.defects}${h.last_defect_update ? " · อัปเดตล่าสุด " + day(h.last_defect_update) : ""}</div></div>`);
+  if (d.can_change) out.push(`<div id="board">${sec("✋ สั่งงาน defect")}<div class="miss">กำลังโหลด…</div></div>`);
   if (r.overdue?.length) out.push(sec("⏰ เกินกำหนด", "นานสุดก่อน"), card(r.overdue.map((x) => defRow(x, "overdue")).join("")));
   if (r.review?.length) out.push(sec("🔍 รอตรวจรับ"), card(r.review.map((x) => defRow(x, "review")).join("")));
   if (r.soon?.length) out.push(sec("📅 ใกล้ครบกำหนด"), card(r.soon.map((x) => defRow(x, "soon")).join("")));

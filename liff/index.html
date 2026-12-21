@@ -160,6 +160,7 @@ const { $, $$, esc, link, boot, fail, avatar, api, openSheet, closeSheets, bkkNo
 const PAGES = [
   { href: "overview/", ic: "📊", bg: "#4e6a86", t: "ภาพรวมบริษัท",
     roles: ["ceo", "head"], show: (c) => c.overview === "all" || c.overview === "finance", badge: (c) => (c.po_awaiting || 0) + c.ext_waiting + c.black_awaiting + c.registrations },
+  { href: "tags/", ic: "@", bg: "#7a5a2b", t: "ใครแท็กใคร", roles: ["ceo"] },
   { href: "mytasks/", ic: "✅", bg: "#56706a", t: "งานของฉัน", roles: ["ceo", "head", "staff"] },
   { href: "calendar/", ic: "📅", bg: "#b0703c", t: "ปฏิทิน", roles: ["ceo", "head", "staff"] },
   { href: "assign/", ic: "📝", bg: "#56704f", t: "มอบงาน", roles: ["ceo", "head"] },
