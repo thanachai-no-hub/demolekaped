@@ -14,7 +14,7 @@
 <!--
   IPED · คลังรูป (LIFF): 🔒 ส่วนตัว + 👥 แยกตามกลุ่ม LINE · ?g=<รหัสกลุ่ม> หรือ ?g=me = เปิดคลังนั้นเลย
   ข้อมูล: GET app-api/photos · photos/list?g=&after= · POST photos/remove · photos/mine (supabase/functions/_shared/grouplib.ts)
-  คนไม่ลงทะเบียน IPED เปิดได้ (เห็นเฉพาะกลุ่มที่ตัวเองอยู่ ตรวจกับ LINE)
+  คนไม่ลงทะเบียน IPED เปิดได้ (เห็นเฉพาะกลุ่มที่ตัวเองอยู่ ตรวจกับ LINE) · CEO เห็นทุกกลุ่ม
   ทดสอบ: http://localhost:8766/photos/?dev=<LINE userId>
 -->
 <style>
@@ -26,8 +26,12 @@
 .fold .tx{flex:1;min-width:0}.fold b{display:block;overflow-wrap:anywhere}.fold small{color:var(--muted);font-size:13px}
 .fold .go{color:var(--faint);font-size:20px}
 .day{font-size:14px;font-weight:600;margin:10px 2px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:4px}
-.ph{position:relative;aspect-ratio:1;border:0;padding:0;border-radius:8px;overflow:hidden;background:var(--surface2);color:var(--fg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px 6px}
+.ph{display:block;min-width:0;border:0;padding:0;background:none;color:var(--fg);font:inherit;text-align:center}
+.ph .sq{display:block;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--surface2)}
+.ph .by,.ph .tm{display:block;font-size:12px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph .by{font-weight:600;margin-top:4px}.ph .tm{color:var(--muted)}.ph .sq+.tm{margin-top:4px}
+.hint{font-size:13px;color:var(--muted);margin:0 2px}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .ph .fn{border:1px solid var(--line);border-radius:8px;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100%;padding:6px;font-size:12px;overflow-wrap:anywhere;line-height:1.3}
 .ph .fn i{font-style:normal;font-size:26px}
@@ -98,8 +102,8 @@ async function openFolders() {
     <span class="tx"><b>${ic} ${esc(f.name)}</b><small>${num(f)}${f.last ? " · ล่าสุด " + esc(when(bkk(f.last), false)) : ""}${sub ? "<br>" + sub : ""}</small></span><span class="go" aria-hidden="true">›</span></button>`;
   $("#view").innerHTML = `${d.personal ? `<div class="lbl">คลังส่วนตัว</div>${card(d.personal, "🔒", "เห็นคนเดียว")}` : ""}
     <div class="lbl">คลังของกลุ่ม</div>
-    ${d.groups.map((g) => card(g, "👥", "")).join("") || `<div class="empty">ยังไม่มีกลุ่มไหนเก็บรูป<br>ส่งรูปในกลุ่ม แล้วพิมพ์ @IPED เก็บรูป</div>`}
-    <p class="foot">เห็นเฉพาะกลุ่มที่คุณอยู่และมีรูปในคลังแล้ว</p>`;
+    ${d.groups.map((g) => card(g, "👥", g.member === false ? "คุณไม่ได้อยู่ในกลุ่มนี้" : "")).join("") || `<div class="empty">ยังไม่มีกลุ่มไหนเก็บรูป<br>ส่งรูปในกลุ่ม แล้วพิมพ์ @IPED เก็บรูป</div>`}
+    <p class="foot">${d.all ? "CEO เห็นคลังของทุกกลุ่มที่มีรูปแล้ว" : "เห็นเฉพาะกลุ่มที่คุณอยู่และมีรูปในคลังแล้ว"}</p>`;
 }
 
 // ===== รูปในคลังเดียว =====
@@ -107,13 +111,13 @@ async function openLib(g) { S.d = await api(listUrl(g)); S.reg = S.d.registered;
 function drawLib() {
   const d = S.d; let last = "", html = "";
   $("#title").textContent = (d.id === "me" ? "🔒 " : "👥 ") + d.name;
-  $("#me").textContent = d.id === "me" ? "คลังส่วนตัว · เห็นคนเดียว" : "คลังของกลุ่ม · ทุกคนในกลุ่มเห็น";
+  $("#me").textContent = d.id === "me" ? "คลังส่วนตัว · เห็นคนเดียว" : d.member === false ? "คลังของกลุ่ม · คุณไม่ได้อยู่ในกลุ่มนี้" : "คลังของกลุ่ม · คนในกลุ่มและ CEO เห็น";
   d.items.forEach((x, i) => {
-    const day = when(bkk(x.at), false);
+    const day = when(bkk(x.at), false), tm = bkk(x.at).slice(11, 16) + " น.";
     if (day !== last) { html += (last ? "</div>" : "") + `<div class="day">${esc(day)}</div><div class="grid">`; last = day; }
-    html += `<button type="button" class="ph" data-i="${i}" aria-label="${esc(x.title)}">${x.kind === "photo" && x.url ? `<img src="${esc(x.url)}" alt="" loading="lazy">` : `<span class="fn"><i aria-hidden="true">${x.kind === "photo" ? "🖼" : "📄"}</i><span>${esc(x.title)}</span></span>`}</button>`;
+    html += `<button type="button" class="ph" data-i="${i}" aria-label="${esc(x.title + (x.by ? " เก็บโดย " + x.by : "") + " " + tm)}"><span class="sq">${x.kind === "photo" && x.url ? `<img src="${esc(x.url)}" alt="" loading="lazy">` : `<span class="fn"><i aria-hidden="true">${x.kind === "photo" ? "🖼" : "📄"}</i><span>${esc(x.title)}</span></span>`}</span>${x.by ? `<span class="by">${esc(x.by)}</span>` : ""}<span class="tm">${tm}</span></button>`;
   });
-  $("#view").innerHTML = (html ? html + "</div>" : `<div class="empty">คลังนี้ยังไม่มีรูป<br>${d.id === "me" ? "ส่งรูปในแชต IPED ได้เลย" : "ส่งรูปในกลุ่ม แล้วพิมพ์ @IPED เก็บรูป"}</div>`)
+  $("#view").innerHTML = (html ? (d.id === "me" ? "" : `<p class="hint">ชื่อใต้รูปคือคนเก็บ · เวลาที่เก็บเข้าคลัง</p>`) + html + "</div>" : `<div class="empty">คลังนี้ยังไม่มีรูป<br>${d.id === "me" ? "ส่งรูปในแชต IPED ได้เลย" : "ส่งรูปในกลุ่ม แล้วพิมพ์ @IPED เก็บรูป"}</div>`)
     + (d.next ? `<button type="button" class="btn" id="more">ดูรูปเก่ากว่านี้</button>` : "");
 }
 $("#view").onclick = async (e) => {

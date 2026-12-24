@@ -34,6 +34,8 @@ details.done summary::-webkit-details-marker{display:none}
 details.done summary::after{content:"▾";margin-left:auto;transition:transform .15s}
 details.done[open] summary::after{transform:rotate(180deg)}
 details.done .list{margin-top:6px}
+.pmh{margin:26px 2px 8px;font-size:16px;font-weight:700}
+.pmh small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
 .hist{display:flex;flex-direction:column;gap:0;margin:0 0 12px;padding:0;list-style:none}
 .hist li{position:relative;padding:0 0 14px 22px}
 .hist li::before{content:"";position:absolute;left:5px;top:7px;width:10px;height:10px;border-radius:99px;background:var(--green)}
@@ -68,6 +70,7 @@ details.done .list{margin-top:6px}
   <div class="hello" id="hello" hidden></div>
   <div class="list" id="list" role="tabpanel" aria-live="polite"></div>
   <div id="doneBox"></div>
+  <section id="pm" aria-label="การ์ดใน INFINI Management" hidden></section>
 </main>
 
 <div class="scrim" id="scrim"></div>
@@ -96,6 +99,7 @@ const deep = new URLSearchParams(location.search).get("task");
     Duck.fixLinks();
     await load();
     $("#boot").hidden = true;
+    loadPm();   // โหลดแยก: InfiniCore ช้าหรือไม่ตอบ หน้านี้ยังเปิดได้ปกติ
     if (deep) openDetail(deep);
   } catch (e) { fail(e); }
 })();
@@ -104,7 +108,21 @@ async function load() {
   S.d = await Duck.pre("mytasks");
   render();
 }
-$("#refresh").onclick = (e) => busy(e.currentTarget, () => load().then(() => toast("อัปเดตแล้ว")).catch((er) => toast(er.message)), "…");
+$("#refresh").onclick = (e) => busy(e.currentTarget, () => Promise.all([load(), loadPm()]).then(() => toast("อัปเดตแล้ว")).catch((er) => toast(er.message)), "…");
+
+// ===== การ์ดของฉันใน INFINI Management (GET mycards · ถามสดทุกครั้ง · ดูอย่างเดียว) =====
+async function loadPm() {
+  const d = await api("mycards").catch(() => ({ down: true }));
+  const row = (x) => `<div class="pmrow"><div><b>${esc(x.title)}</b><small>${esc([x.place, x.owner && "ผู้ทำ " + x.owner].filter(Boolean).join(" · "))}</small>${x.back ? `<small class="bk">ตีกลับ: ${esc(x.back)}</small>` : ""}</div><span class="due ${x.c}">${esc(x.due)}</span></div>`;
+  const box = (xs) => `<div class="pmbox">${xs.map(row).join("")}</div>`;
+  S.pm = true;
+  $("#pm").innerHTML = `<h2 class="pmh">การ์ดใน INFINI Management${d.linked ? `<small>${d.counts.mine} ใบ${d.as ? " · " + esc(d.as) : ""}</small>` : ""}</h2>` + (
+    d.down ? `<p class="pmnote">ตอนนี้ดึงข้อมูลจาก INFINI Management ไม่ได้ ลองกดโหลดใหม่อีกครั้งครับ</p>`
+    : !d.linked ? `<p class="pmnote">บัญชีนี้ยังไม่ได้ผูกกับ INFINI Management แจ้งผู้ดูแลให้ผูกก่อนครับ</p>`
+    : (d.mine.length ? box(d.mine) : `<p class="pmnote">ไม่มีการ์ดค้าง</p>`) +
+      (d.check.length ? `<details class="done"><summary>รอคุณตรวจ ${d.check.length} ใบ</summary>${box(d.check)}</details>` : ""));
+  $("#pm").hidden = S.f !== "all";
+}
 
 // ===== วันครบกำหนดแบบคนพูด: "วันนี้ 17:00" "พรุ่งนี้ 17:00" "เลยมา 2 วัน" =====
 function dueHuman(x) {
@@ -137,6 +155,7 @@ function render() {
   const list = S.f === "all" ? open : items.filter((x) => x.group === S.f);
   $("#list").innerHTML = list.length ? list.map(item).join("")
     : `<div class="empty">${S.f === "all" ? "ไม่มีงานค้าง 🎉" : EMPTY[S.f]}</div>`;
+  $("#pm").hidden = !S.pm || S.f !== "all";
   const done = items.filter((x) => x.group === "done");
   $("#doneBox").innerHTML = S.f === "all" && done.length
     ? `<details class="done"><summary>✓ เสร็จแล้ว ${done.length} งาน (14 วันล่าสุด)</summary><div class="list">${done.map(item).join("")}</div></details>` : "";

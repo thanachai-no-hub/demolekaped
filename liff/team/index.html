@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>งานของทีม · IPED</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="../shared/app.css">
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js" charset="utf-8" defer></script>
+<script src="../shared/app.js"></script>
+<!--
+  IPED · งานของทีม: ใครทำอะไรอยู่ใน INFINI Management (หัวหน้า / CEO / Dev · server เป็นคนกันสิทธิ์)
+  ข้อมูล: GET app-api/team (supabase/functions/_shared/pmteam.ts) ถามสดทุกครั้ง · ดูอย่างเดียว
+  ?p=<person_id> = งานทั้งหมดของคนนั้น (แยกคนด้วย id เพราะมีคนชื่อเล่นซ้ำกัน)
+  ทดสอบ: http://localhost:8766/team/?dev=<LINE userId>
+-->
+<style>
+.panel{padding:6px 0 24px}
+.big{font-size:24px;font-weight:700;line-height:1.3;margin:6px 2px 0}
+.sum{margin:2px 2px 14px;color:var(--muted)}.sum b{color:var(--bad)}
+.nm{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0;border:0;background:none;text-align:left}
+.nm b{flex:0 0 auto;max-width:60%;font-size:16px;overflow-wrap:anywhere}
+.nm>span{flex:1;min-width:0;color:var(--muted);font-size:14px;text-align:right;padding:6px 0}
+#view .late:not(.due){color:var(--bad);font-weight:600}
+.pmbox>.nm+.pmrow{border-top:0;padding-top:2px}
+.pmbox>.nm+.nm{border-top:1px solid var(--line)}
+.sec{font-size:16px;font-weight:700;margin:22px 2px 8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <button class="iconbtn" id="back" aria-label="กลับ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <div class="brand"><div class="logo" aria-hidden="true"></div><div style="min-width:0"><b>งานของทีม</b><div class="me" id="me">กำลังโหลด…</div></div></div>
+      <button class="iconbtn" id="refresh" aria-label="โหลดข้อมูลใหม่"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+    </div>
+  </div>
+</header>
+<main class="wrap" id="main">
+  <div class="state" id="boot"><div class="spin"></div>กำลังโหลด…</div>
+  <div id="view" class="panel" hidden></div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const { $, esc, boot, fail, toast, busy, link } = Duck;
+const S = { d: null, y: 0 };
+const GROUPS = [["doing", "กำลังทำ"], ["todo", "ยังไม่เริ่ม"], ["review", "ส่งแล้ว รอตรวจ"], ["paused", "พักไว้"], ["stale", "ค้างนาน"]];
+const STALE = "ค้างนาน = เลยกำหนดหรือไม่ได้ตั้งกำหนด และไม่มีใครแตะเกิน 30 วัน";
+const pid = () => new URLSearchParams(location.search).get("p");
+
+(async () => {
+  try { await boot({ prefetch: "team" }); await load(); $("#boot").hidden = true; $("#view").hidden = false; }
+  catch (e) { fail(e); }
+})();
+async function load() { S.d = await Duck.pre("team"); $("#me").textContent = S.d.as || "INFINI Management"; draw(); }
+$("#refresh").onclick = (e) => busy(e.currentTarget, () => load().then(() => toast("อัปเดตแล้ว")).catch((er) => toast(er.message)), "…");
+
+function go(id) {
+  const u = new URL(location.href); id ? u.searchParams.set("p", id) : u.searchParams.delete("p");
+  if (id) S.y = scrollY;
+  history.pushState({}, "", u); draw(); scrollTo(0, id ? 0 : S.y);
+}
+addEventListener("popstate", () => { if (S.d) { draw(); if (!pid()) scrollTo(0, S.y); } });
+$("#back").onclick = () => pid() && S.d ? go(null) : location.href = link("../");
+
+const row = (x) => `<div class="pmrow"><div><b>${esc(x.title)}</b><small>${esc([x.place, x.g === "review" && x.checker && "ผู้ตรวจ " + x.checker].filter(Boolean).join(" · "))}</small>${x.back ? `<small class="bk">กำลังแก้ตามที่ตีกลับ</small>` : ""}</div><span class="due ${x.c}">${esc(x.due)}</span></div>`;
+const rest = (p, keys = ["review", "todo", "paused", "stale"]) => keys.filter((k) => p[k]).map((k) => (k === "review" ? "รอตรวจ" : GROUPS.find((g) => g[0] === k)[1]) + " " + p[k]).join(" · ");
+const name = (p, right) => `<button type="button" class="nm" data-p="${esc(p.id)}"><b>${esc(p.who)}</b><span>${right} ›</span></button>`;
+
+function draw() {
+  const p = pid() && S.d.people.find((x) => x.id === pid());
+  $("#view").innerHTML = p ? person(p) : team();
+}
+function team() {
+  const { totals: t, people } = S.d, busy = people.filter((p) => p.doing), idle = people.filter((p) => !p.doing && p.id !== "none"), none = people.find((p) => p.id === "none" && !p.doing);
+  const lateTodo = (p) => p.cards.filter((x) => x.g === "todo" && x.c === "late").length;
+  const lateTag = (n) => n ? `<span class="late">เลยกำหนด ${n}</span>` : "";
+  return `<h1 class="big">${t.doing ? `${t.people_doing} คนกำลังทำ ${t.doing} งาน` : "ยังไม่มีใครกำลังทำงาน"}</h1>
+    <p class="sum">${[t.late ? `<b>เลยกำหนด ${t.late}</b>` : "ไม่มีงานเลยกำหนด", t.today ? "ครบวันนี้ " + t.today : ""].filter(Boolean).join(" · ")}</p>
+    ${busy.map((p) => `<div class="pmbox">${name(p, p.doing + " งาน")}${p.cards.filter((x) => x.g === "doing").map(row).join("")}${lateTodo(p) ? `<p class="pmnote" style="margin:0 0 10px">งานที่ยังไม่เริ่ม ${lateTag(lateTodo(p))}</p>` : ""}</div>`).join("")}
+    ${idle.length ? `<h2 class="sec">ไม่มีงานที่กำลังทำ ${idle.length} คน</h2><div class="pmbox">${idle.map((p) => name(p, [lateTag(lateTodo(p)), rest(p)].filter(Boolean).join(" · ") || "ไม่มีการ์ดค้าง")).join("")}</div>` : ""}
+    ${none ? `<h2 class="sec">ยังไม่มีเจ้าของ</h2><div class="pmbox">${name({ ...none, who: "การ์ดที่ยังไม่มีคนรับ" }, none.cards.length + " ใบ")}</div>` : ""}
+    ${t.stale ? `<p class="pmnote">${STALE} (รวม ${t.stale} ใบ)</p>` : ""}`;
+}
+function person(p) {
+  return `<h1 class="big">${esc(p.who)}</h1><p class="sum">${[p.doing ? "กำลังทำ " + p.doing : "", rest(p, ["todo", "review", "paused", "stale"])].filter(Boolean).join(" · ") || "ไม่มีการ์ดค้าง"}</p>
+    ${GROUPS.map(([k, l]) => { const xs = p.cards.filter((x) => x.g === k); return xs.length ? `<h2 class="sec">${l} ${xs.length}</h2><div class="pmbox">${xs.map(row).join("")}</div>${k === "stale" ? `<p class="pmnote">${STALE}</p>` : ""}` : ""; }).join("")}`;
+}
+$("#view").onclick = (e) => { const b = e.target.closest("[data-p]"); if (b) go(b.dataset.p); };
+</script>
+</body>
+</html>

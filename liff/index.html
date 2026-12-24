@@ -162,6 +162,7 @@ const PAGES = [
     roles: ["ceo", "head"], show: (c) => c.overview === "all" || c.overview === "finance", badge: (c) => (c.po_awaiting || 0) + c.ext_waiting + c.black_awaiting + c.registrations },
   { href: "tags/", ic: "@", bg: "#7a5a2b", t: "ใครแท็กใคร", roles: ["ceo"] },
   { href: "mytasks/", ic: "✅", bg: "#56706a", t: "งานของฉัน", roles: ["ceo", "head", "staff"] },
+  { href: "team/", ic: "👥", bg: "#5a6b4a", t: "งานของทีม", roles: ["ceo", "head"] },
   { href: "calendar/", ic: "📅", bg: "#b0703c", t: "ปฏิทิน", roles: ["ceo", "head", "staff"] },
   { href: "photos/", ic: "🖼️", bg: "#7d6a58", t: "คลังรูป", roles: ["ceo", "head", "staff"] },
   { href: "assign/", ic: "📝", bg: "#56704f", t: "มอบงาน", roles: ["ceo", "head"] },
